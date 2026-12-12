@@ -2,4 +2,26 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: cloudflared
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
 ---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloudflared
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/evanparizot/homelab.git
+    targetRevision: HEAD
+    path: cloudflared
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cloudflared
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
