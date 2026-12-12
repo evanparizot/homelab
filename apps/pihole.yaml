@@ -29,6 +29,10 @@ spec:
           enabled: true
           type: LoadBalancer
           loadBalancerIP: 192.168.1.151
+          # The chart makes separate TCP and UDP services; MetalLB only lets
+          # them share .151 when both carry the same sharing key.
+          annotations:
+            metallb.universe.tf/allow-shared-ip: pihole-dns
         persistentVolumeClaim:
           enabled: true
           storageClass: longhorn
