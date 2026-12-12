@@ -25,12 +25,6 @@ Update it in the same commit as the work it describes.
   - Done (`0d2537b` + MetalLB controller restart): UDP service shares `.151` with TCP. The restart was needed because MetalLB cached the TCP service's IP from before it had a sharing key.
   - Written, not pushed: `dns_listeningMode: ALL`. Pi-hole v6 defaults to LOCAL and was ignoring every query from the LAN and the cluster, so it has never served DNS.
 
-- **Monitoring stack (kube-prometheus-stack)**
-  - Was Missing since it was added: the webhook-disable setting sat at a top-level key the chart ignores, so admission hook Jobs ran; `Replace=true` re-created leftover hook RBAC ("already exists"), and ArgoCD waited on the hooks forever.
-  - Written, not pushed: `prometheusOperator.admissionWebhooks.enabled: false`, dropped `Replace=true`, Grafana on ClusterIP with login from `grafana-admin` SealedSecret, routes for grafana/prometheus/alertmanager `.lab.parizot.dev`.
-  - Blocked on: `apps/grafana-admin-password.yaml` (sealed `admin-user` + `admin-password`).
-  - After push: terminate the stuck ArgoCD operation and delete leftover `kube-prometheus-stack-admission` RBAC objects.
-
 ## Next up
 
 - Optional: `sudo tailscale set --accept-dns=false` on node1, so the node's own DNS doesn't depend on Tailscale.
@@ -42,6 +36,7 @@ Update it in the same commit as the work it describes.
 
 Newest first. One entry per commit or working session.
 
+- **2026-12-12** — Monitoring live for the first time (`0508909`): kube-prometheus-stack was stuck since it was added (webhook-disable setting at a key the chart ignores + `Replace=true` re-creating leftover hook RBAC). Fixed values, terminated the stuck ArgoCD operation. Grafana/Prometheus/Alertmanager at `*.lab.parizot.dev`; Grafana login from `grafana-admin` SealedSecret (chart default rejected). Tip: after a push, child apps may lag up to 3 min; hard-refresh the specific app to pick it up immediately.
 - **2026-12-12** — `homelab` root app OutOfSync fixed: MetalLB IPAddressPool had a `protocol: layer2` field from the old config format; the API server dropped it, so live never matched Git.
 - **2026-12-12** — Backed up all 20 sealed-secrets controller keys into KeePass (local copy shredded). Procedure in CLAUDE.md. Home Assistant proxy trust set in its UI; all `*.lab` dashboards except monitoring working.
 - **2026-12-12** — Pi-hole admin password moved out of plain text into the `pihole-admin` SealedSecret (`apps/pihole-admin-password.yaml`). The old `"default"` stays in git history but no longer works.
