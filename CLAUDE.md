@@ -6,6 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is an ArgoCD **App of Apps** GitOps repository for a home Kubernetes cluster. Changes pushed to `master` are automatically synced to the cluster by ArgoCD (automated prune + selfHeal enabled on all apps).
 
+## ArgoCD Itself
+
+ArgoCD (v2.14.6) was installed by hand and isn't managed by this repo. Settings changed on the cluster:
+- `argocd-cm`: `application.resourceTrackingMethod: annotation` (2026-12-12). Ownership is the `argocd.argoproj.io/tracking-id` annotation, not the `app.kubernetes.io/instance` label, which Helm charts like Longhorn set themselves.
+- When triggering a manual sync of `kube-prometheus-stack`, include `ServerSideApply=true`; its CRDs are too large for client-side apply.
+
 ## Common Commands
 
 ```bash
