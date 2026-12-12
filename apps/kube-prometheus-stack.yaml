@@ -3,9 +3,6 @@ kind: Application
 metadata:
   name: kube-prometheus-stack
   namespace: argocd
-  annotations:
-    argocd.argoproj.io/sync-wave: "-2"
-    argocd.argoproj.io/sync-options: Replace=true
 spec:
   project: default
   destination:
@@ -18,11 +15,25 @@ spec:
     helm:
       releaseName: kube-prometheus-stack
       valuesObject:
-        admissionWebhooks:
-          enabled: false
+        prometheusOperator:
+          # The webhook cert setup runs as Helm hook Jobs, which never finished
+          # under ArgoCD and left the app stuck. Not needed for a homelab.
+          admissionWebhooks:
+            enabled: false
+            patch:
+              enabled: false
+          tls:
+            enabled: false
         grafana:
+          # Reached via https://grafana.lab.parizot.dev (lab-routes/monitoring.yaml).
           service:
-            type: LoadBalancer
+            type: ClusterIP
+          # Login comes from the grafana-admin SealedSecret in
+          # apps/grafana-admin-password.yaml instead of the chart's default.
+          admin:
+            existingSecret: grafana-admin
+            userKey: admin-user
+            passwordKey: admin-password
         prometheus:
           prometheusSpec:
             serviceMonitorSelectorNilUsesHelmValues: false
@@ -42,7 +53,5 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      # The chart's CRDs are too large for client-side apply's annotation.
       - ServerSideApply=true
-      - ApplyOutOfSyncOnly=true
-      - Replace=true
-      - SkipDryRunOnMissingResource=true
