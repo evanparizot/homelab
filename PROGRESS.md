@@ -11,7 +11,9 @@ Update it in the same commit as the work it describes.
   - Content carried over from the 2022 site; needs review (intro still says Amazon, AWS certs expired).
   - Local dev needs Node >= 22.23.4 (nvm default is 26.15.0; run `nvm use default` in shells that still have 22.20.0).
   - Deploy: push to `master` → GitHub Action builds and force-publishes `dist/` to `deploy` → git-sync in `static-site` pulls it every 60s → nginx → Cloudflare tunnel.
-  - Old repo leftovers: 13 dependabot branches, `edit-project`, `pathfinderP2`; repo homepage still `evanparizot.com` (old site still live there).
+  - Branches cleaned 2026-12-12: only `master`, `deploy`, `legacy-angular` remain. Old work branches preserved as tags `legacy/edit-project` and `legacy/pathfinderP2`.
+  - Repo homepage setting still `evanparizot.com` (old Angular site still live there): redirect or retire.
+  - `npm audit`: 4 moderate, all build-time only (astro → svgo → css-select → css-what; not in the served output). Bump Astro once a release with a patched css-what is ≥2 weeks old (7.5.1 was too new on 2026-12-12).
   - Adding a public hostname: `cloudflared tunnel route dns homelab <host>`, add it to `cloudflared/config-map.yaml`, then restart the cloudflared pod (it doesn't reload config on its own).
 
 ## Next up
