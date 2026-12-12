@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Homelab admin</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1b1f24;
+      --muted: #5c6672;
+      --border: #dfe3e8;
+      --accent: #2f6fde;
+      --accent-soft: #e8effc;
+      --code-bg: #eef1f4;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111418;
+        --card: #1a1f25;
+        --text: #e6e9ed;
+        --muted: #9aa4af;
+        --border: #2b323a;
+        --accent: #7aa7ff;
+        --accent-soft: #1e2a3d;
+        --code-bg: #232a32;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 960px; margin: 0 auto; padding: 40px 20px 64px; }
+    header { margin-bottom: 32px; }
+    h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+    header p { margin: 0; color: var(--muted); }
+    h2 {
+      font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin: 32px 0 12px; font-weight: 600;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    a.card {
+      display: block; padding: 14px 16px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 10px;
+      color: inherit; text-decoration: none;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    a.card:hover, a.card:focus-visible { border-color: var(--accent); transform: translateY(-1px); outline: none; }
+    .name { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .desc { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+    .host { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--accent); margin-top: 8px; word-break: break-all; }
+    .tag {
+      font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .ref { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 4px 16px; }
+    .ref dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 12px 0; }
+    .ref dt { color: var(--muted); }
+    .ref dd { margin: 0; }
+    code { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 1px 6px; border-radius: 5px; }
+    footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+    @media (max-width: 480px) { .ref dl { grid-template-columns: 1fr; } .ref dd { margin-bottom: 8px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Homelab admin</h1>
+    <p>Private dashboards for the Turing Pi k3s cluster. Reachable only at home or over Tailscale.</p>
+  </header>
+
+  <h2>Cluster</h2>
+  <div class="grid">
+    <a class="card" href="https://argocd.lab.parizot.dev">
+      <div class="name">ArgoCD</div>
+      <div class="desc">GitOps deployments, synced from the homelab repo</div>
+      <div class="host">argocd.lab.parizot.dev</div>
+    </a>
+    <a class="card" href="https://longhorn.lab.parizot.dev">
+      <div class="name">Longhorn <span class="tag">no login</span></div>
+      <div class="desc">Replicated block storage and volumes</div>
+      <div class="host">longhorn.lab.parizot.dev</div>
+    </a>
+  </div>
+
+  <h2>Monitoring</h2>
+  <div class="grid">
+    <a class="card" href="https://grafana.lab.parizot.dev">
+      <div class="name">Grafana</div>
+      <div class="desc">Dashboards for nodes, pods and services</div>
+      <div class="host">grafana.lab.parizot.dev</div>
+    </a>
+    <a class="card" href="https://prometheus.lab.parizot.dev">
+      <div class="name">Prometheus <span class="tag">no login</span></div>
+      <div class="desc">Metrics, queries and scrape targets</div>
+      <div class="host">prometheus.lab.parizot.dev</div>
+    </a>
+    <a class="card" href="https://alertmanager.lab.parizot.dev">
+      <div class="name">Alertmanager <span class="tag">no login</span></div>
+      <div class="desc">Active alerts and silences</div>
+      <div class="host">alertmanager.lab.parizot.dev</div>
+    </a>
+  </div>
+
+  <h2>Home</h2>
+  <div class="grid">
+    <a class="card" href="https://home-assistant.lab.parizot.dev">
+      <div class="name">Home Assistant</div>
+      <div class="desc">Home automation</div>
+      <div class="host">home-assistant.lab.parizot.dev</div>
+    </a>
+    <a class="card" href="https://pihole.lab.parizot.dev">
+      <div class="name">Pi-hole</div>
+      <div class="desc">DNS and ad-blocking (DNS on 192.168.1.151)</div>
+      <div class="host">pihole.lab.parizot.dev</div>
+    </a>
+    <a class="card" href="http://192.168.1.104">
+      <div class="name">Turing Pi BMC</div>
+      <div class="desc">Board management: node power, flashing, serial console</div>
+      <div class="host">192.168.1.104</div>
+    </a>
+  </div>
+
+  <h2>External</h2>
+  <div class="grid">
+    <a class="card" href="https://evan.parizot.dev">
+      <div class="name">evan.parizot.dev <span class="tag">public</span></div>
+      <div class="desc">Personal website, via the Cloudflare tunnel</div>
+      <div class="host">evan.parizot.dev</div>
+    </a>
+    <a class="card" href="https://github.com/evanparizot/homelab">
+      <div class="name">homelab repo</div>
+      <div class="desc">Everything ArgoCD deploys</div>
+      <div class="host">github.com/evanparizot/homelab</div>
+    </a>
+    <a class="card" href="https://login.tailscale.com/admin/machines">
+      <div class="name">Tailscale</div>
+      <div class="desc">Devices, subnet route, DNS</div>
+      <div class="host">login.tailscale.com</div>
+    </a>
+    <a class="card" href="https://dash.cloudflare.com">
+      <div class="name">Cloudflare</div>
+      <div class="desc">parizot.dev DNS, tunnel, API tokens</div>
+      <div class="host">dash.cloudflare.com</div>
+    </a>
+  </div>
+
+  <h2>Quick reference</h2>
+  <div class="ref">
+    <dl>
+      <dt>SSH</dt><dd><code>ssh node1</code> … <code>ssh node4</code> (key only), <code>ssh turingpi</code></dd>
+      <dt>kubectl</dt><dd><code>ssh node1 sudo k3s kubectl …</code></dd>
+      <dt>Node updates</dt><dd><code>make update-nodes</code>, or <code>make update-nodes-reboot</code></dd>
+      <dt>Session catch-up</dt><dd><code>/catchup</code> in Claude Code, or read <code>PROGRESS.md</code></dd>
+    </dl>
+  </div>
+
+  <footer>Served from <code>admin-page/</code> in the homelab repo. Edit there and push; ArgoCD applies it.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Tailscale/LAN-only links page at https://admin.lab.parizot.dev (route in lab-routes/admin.yaml).
+# Edit index.html and push; the hashed ConfigMap name rolls the Deployment automatically.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: admin-page
+resources:
+  - deployment.yaml
+configMapGenerator:
+  - name: admin-page-html
+    files:
+      - index.html

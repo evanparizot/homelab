@@ -1,0 +1,16 @@
+# Links page for every private dashboard (admin-page/).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: admin-page
+  namespace: admin-page
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`admin.lab.parizot.dev`)
+      kind: Rule
+      services:
+        - name: admin-page
+          port: 80
+  tls: {}

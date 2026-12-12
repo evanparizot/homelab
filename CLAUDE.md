@@ -51,7 +51,7 @@ make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
 - `192.168.1.152` — Home Assistant
 - `192.168.1.128` — Traefik (k3s built-in), serves `*.lab.parizot.dev`
 
-**Private dashboards (HTTPS, wildcard Let's Encrypt cert via cert-manager):** `argocd.lab.parizot.dev`, `longhorn.lab.parizot.dev`, `pihole.lab.parizot.dev` (redirects to `/admin/`), `home-assistant.lab.parizot.dev`, `grafana.lab.parizot.dev`, `prometheus.lab.parizot.dev`, `alertmanager.lab.parizot.dev`. Routes are Traefik IngressRoutes in `lab-routes/`; `*.lab.parizot.dev` is a DNS-only Cloudflare record pointing at Traefik, so it only works on the LAN or over Tailscale.
+**Private dashboards (HTTPS, wildcard Let's Encrypt cert via cert-manager):** `admin.lab.parizot.dev` (links page for all of these, from `admin-page/`), `argocd.lab.parizot.dev`, `longhorn.lab.parizot.dev`, `pihole.lab.parizot.dev` (redirects to `/admin/`), `home-assistant.lab.parizot.dev`, `grafana.lab.parizot.dev`, `prometheus.lab.parizot.dev`, `alertmanager.lab.parizot.dev`. Routes are Traefik IngressRoutes in `lab-routes/`; `*.lab.parizot.dev` is a DNS-only Cloudflare record pointing at Traefik, so it only works on the LAN or over Tailscale.
 
 ## Remote Access
 

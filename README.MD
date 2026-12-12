@@ -11,6 +11,7 @@ Private, at home or over Tailscale (trusted wildcard cert):
 
 | Service | URL |
 |---|---|
+| **Admin links page** | https://admin.lab.parizot.dev |
 | ArgoCD | https://argocd.lab.parizot.dev |
 | Longhorn | https://longhorn.lab.parizot.dev |
 | Pi-hole | https://pihole.lab.parizot.dev |
