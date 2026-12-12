@@ -13,8 +13,8 @@ Update it in the same commit as the work it describes.
   - Next: replace the placeholder `index.html` with real content.
   - Adding a public hostname: `cloudflared tunnel route dns homelab <host>`, add it to `cloudflared/config-map.yaml`, then restart the cloudflared pod (it doesn't reload config on its own).
 - **Node maintenance script** (`scripts/update-nodes.sh`, `make update-nodes[-reboot]`)
-  - Written and its read-only checks tested; not yet run for real.
-  - All four nodes had a reboot pending as of 2026-12-12. Try `./scripts/update-nodes.sh --reboot node4` first (vendor Rockchip kernel).
+  - First real run 2026-12-12 (no reboots needed): worked end to end. The `--reboot` path (drain/reboot/uncordon/Longhorn wait) is still untested; first time a node shows reboot-required, try it on one worker (`./scripts/update-nodes.sh --reboot node4`), since the nodes run a vendor Rockchip kernel.
+  - unattended-upgrades is enabled on all nodes and installs security updates on its own (it doesn't reboot). `landscape-common` being "kept back" is Ubuntu phased updates, not an error.
 - **Trusted HTTPS for private dashboards** (`apps/cert-manager.yaml`, `cert-manager/`, `apps/lab-routes.yaml`, `lab-routes/`)
   - Goal: `argocd.lab.parizot.dev`, `longhorn.lab.parizot.dev`, ... with real Let's Encrypt certs, reachable on the LAN and over Tailscale, never public.
   - Done (`20aba3a`): cert-manager v1.21.3, staging + prod ClusterIssuers (Cloudflare DNS-01), wildcard cert `*.lab.parizot.dev` (staging issued in ~4 min), Traefik default TLSStore.
