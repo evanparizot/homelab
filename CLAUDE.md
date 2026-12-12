@@ -30,14 +30,12 @@ make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
 | App | Type | Notes |
 |---|---|---|
 | `metallb` | Helm | Load balancer; IP pool `192.168.1.128-255` |
-| `longhorn-system` | ArgoCD app | Block storage (storageClass: `longhorn`) |
-| `longhorn-ui-service` | Raw manifest | Exposes Longhorn UI |
+| `longhorn-system` | Helm | Block storage (storageClass: `longhorn`); UI on `.140` via chart values |
 | `sealed-secrets` | Helm | Manages encrypted secrets via `kubeseal` |
 | `kube-prometheus-stack` | Helm | Prometheus + Grafana + Alertmanager in `monitoring` ns; Grafana login from a SealedSecret |
 | `pihole` | Helm | DNS/ad-blocking; admin password from a SealedSecret |
 | `cloudflared` | Raw manifest | Cloudflare tunnel |
 | `home-assistant` | Points to `home-assistant/` path | Raw K8s manifests |
-| `rupert-gpt` | Points to external repo `evanparizot/rupert-gpt` | Deployed to `bots` ns |
 
 **Service IPs (MetalLB):**
 - `192.168.1.140` — Longhorn UI

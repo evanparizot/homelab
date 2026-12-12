@@ -27,7 +27,7 @@ spec:
   source:
     chart: longhorn
     repoURL: https://charts.longhorn.io
-    targetRevision: 1.8.1 
+    targetRevision: 1.8.1
     helm:
       releaseName: longhorn
       valuesObject:
@@ -46,4 +46,7 @@ spec:
           defaultDataPath: /mnt/ssd
         service:
           ui:
+            # Owned by the chart; the separate apps/longhorn-ui-service.yaml that
+            # also defined longhorn-frontend kept this app OutOfSync.
             type: LoadBalancer
+            loadBalancerIP: 192.168.1.140
