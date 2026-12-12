@@ -1,0 +1,29 @@
+# One wildcard certificate for every private dashboard (argocd.lab.parizot.dev, ...).
+# A wildcard keeps individual hostnames out of public Certificate Transparency logs.
+# Lives in kube-system next to Traefik, which serves it as its default certificate.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-lab-parizot-dev
+  namespace: kube-system
+spec:
+  secretName: wildcard-lab-parizot-dev-tls
+  dnsNames:
+    - lab.parizot.dev
+    - "*.lab.parizot.dev"
+  issuerRef:
+    kind: ClusterIssuer
+    # Start on staging to avoid Let's Encrypt rate limits; switch to
+    # letsencrypt-prod once staging issues successfully.
+    name: letsencrypt-staging
+---
+# Traefik serves this certificate for any HTTPS route that doesn't name its own,
+# so Ingresses in any namespace get the wildcard without copying the secret.
+apiVersion: traefik.io/v1alpha1
+kind: TLSStore
+metadata:
+  name: default
+  namespace: kube-system
+spec:
+  defaultCertificate:
+    secretName: wildcard-lab-parizot-dev-tls

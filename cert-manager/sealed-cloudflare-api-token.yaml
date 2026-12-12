@@ -1,0 +1,15 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: cloudflare-api-token
+  namespace: cert-manager
+spec:
+  encryptedData:
+    api-token: AgCGFeRcHOGZA8It3mQ0A7Sy/RW5ApnnfTeKHLjUwOqoTWwbZh3Gaffd2NyTlFAscoaUNo2jEk2VPeoFq+EdvMwf+mM/zV77BthTyFueNKzfc4Q2+91VxJQuNDmJ7nXSACeCcxUzNC/XRhsDDjKQzFoQN32gnaFM2JFeR3hbZkoBAc23Yka2DKRCasrnv29aHdjj5zoCCN9iqRWSAcMoH/f8nRN4Tc7ziS/dwD3Kxe7tceJHe88kVDlM8ZbxrWZe3Dq0Wr7jSIrEdfsADVKnHtqSho6MIXRfwZcCNjoBUtEOXPU/8TYvhG2zlToBPVmQ+7nwyedAu76vJWAGqmYRAdPpAjXt4r0nuY580bAaWyA/MxdojhQko3PSfqVpVSpxLvueLg7IOaOAS3x6lBROSjorBZtfX4yeV84SGbeL9Shjl0LGVfpnHIxXLqfP4xSzWGBNWliYBEPf6swpGMrzIe0t8jNDAzRCSYXCwkiikBC9pwpYmDg7H9fY5aSr/k3YgUAeKJxvDw6SBo7nz7+RDC0kwYiqzZoSj67DxSRm4rwqep7ApYodWfvn9ZHCJwTbe0E+pUAqRSNP7etnPN6Tcxl/oJmsX6ij8f07PNT0fJxrbkPq8Ebu74KHo8VQRDAxye2ryPwqvZJNPYtpvIC8kmJbZHbqVZ08tG6vIxG1pLcPnIzqpSmLucDW/1So4ls8oXKUq6fIQrzq3bcA9yOzqC2Jk14OxQh46sx+J3T7aIlSNjpgrDmrUj6TuBA1sUyj+ArPbt7b8g==
+  template:
+    metadata:
+      creationTimestamp: null
+      name: cloudflare-api-token
+      namespace: cert-manager
