@@ -21,8 +21,8 @@ Update it in the same commit as the work it describes.
   - AWS to delete: CircleCI IAM user + keys (and CircleCI context `aws-s3-parizot`), 3 CloudFront distributions (site, staging, assets), S3 `evanparizot.com` / `beta.evanparizot.com` / assets bucket, API Gateway `api.evanparizot.com` + Lambda/DynamoDB/logs in us-east-2, ACM certs (us-east-1, us-east-2). Route 53 zone **on or after 2026-12-14** (cached NS). Then check Bills / Tag Editor, optionally close the account.
   - Optional: transfer the registration from Squarespace to Cloudflare Registrar (expires 2027-10-18).
 - **parizot.info** (later; some things depend on it)
-  - DNS at Squarespace (old Google Domains). Dangling records whose targets no longer exist: A `@` → S3 `parizot.info` and A `test` → S3 `test.parizot.info` (us-east-2, both NoSuchBucket: takeover risk, delete first), CNAMEs `dev`, `dev.evan` → missing GCS buckets.
-  - Still live: GCS bucket `assets.parizot.info` (publicly listable; its 21 files copied to `C:\Users\Evan\Pictures\parizot-info-assets\`), Google verification CNAME `qjans3ul52wu`, Mailgun MX/SPF/DKIM (`krs._domainkey`).
+  - DNS at Squarespace (old Google Domains). Old S3 A records (`@`, `test`) removed 2026-12-12. Leftover CNAMEs `dev`, `dev.evan` point at GCS buckets that no longer exist; safe to delete.
+  - Still live: GCS bucket `assets.parizot.info` (publicly listable; its 21 files copied to `C:\Users\Evan\Pictures\parizot-info-assets\`), Google verification CNAME `qjans3ul52wu`, MX/SPF via the "Squarespace Email Forwarding" preset (Squarespace uses Mailgun under the hood, so there's no separate Mailgun account), DKIM `krs._domainkey`.
   - Before dropping the domain: move any accounts using `@parizot.info` addresses; check what in the two Google accounts and Mailgun is still needed.
 
 ## Next up
