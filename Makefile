@@ -13,3 +13,11 @@ sync:
 
 status:
 	argocd app get homelab
+
+.PHONY: update-nodes update-nodes-reboot
+
+update-nodes:
+	./scripts/update-nodes.sh
+
+update-nodes-reboot:
+	./scripts/update-nodes.sh --reboot
