@@ -18,12 +18,22 @@ spec:
   destination:
     namespace: longhorn-system
     server: https://kubernetes.default.svc
+  # The chart renders `nodePort: null` on longhorn-frontend; Kubernetes always
+  # assigns one, so without this the app shows OutOfSync forever.
+  ignoreDifferences:
+    - group: ""
+      kind: Service
+      name: longhorn-frontend
+      namespace: longhorn-system
+      jqPathExpressions:
+        - .spec.ports[].nodePort
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - RespectIgnoreDifferences=true
   source:
     chart: longhorn
     repoURL: https://charts.longhorn.io
