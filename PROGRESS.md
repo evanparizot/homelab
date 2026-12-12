@@ -34,7 +34,6 @@ Update it in the same commit as the work it describes.
 ## Next up
 
 - Optional: `sudo tailscale set --accept-dns=false` on node1, so the node's own DNS doesn't depend on Tailscale.
-- `homelab` root app shows OutOfSync (predates 2026-12-12 work); find which resource differs.
 - Home Assistant image is `:stable`, so every pod restart can upgrade it (it jumped to 2026.12.2 on 2026-12-12). Pin a version.
 - Pi-hole isn't the LAN's DNS: clients and nodes use the router (`192.168.1.254`). Once it answers, decide whether to point the router's DHCP DNS at `192.168.1.151` (optionally also as Tailscale's DNS server, for ad-blocking away from home).
 - Optional: disable SSH password auth on node1–4 now that key login works.
@@ -43,6 +42,7 @@ Update it in the same commit as the work it describes.
 
 Newest first. One entry per commit or working session.
 
+- **2026-12-12** — `homelab` root app OutOfSync fixed: MetalLB IPAddressPool had a `protocol: layer2` field from the old config format; the API server dropped it, so live never matched Git.
 - **2026-12-12** — Backed up all 20 sealed-secrets controller keys into KeePass (local copy shredded). Procedure in CLAUDE.md. Home Assistant proxy trust set in its UI; all `*.lab` dashboards except monitoring working.
 - **2026-12-12** — Pi-hole admin password moved out of plain text into the `pihole-admin` SealedSecret (`apps/pihole-admin-password.yaml`). The old `"default"` stays in git history but no longer works.
 - **2026-12-12** — Tailscale on node1 (host level, v1.106.5) as subnet router for `192.168.1.0/24`; route approved, key expiry disabled. Verified ArgoCD reachable from a phone over Tailscale (self-signed cert warning, which led to the cert-manager work).

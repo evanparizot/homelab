@@ -37,7 +37,8 @@ metadata:
   name: default-pool
   namespace: metallb-system
 spec:
-  protocol: layer2
+  # Layer 2 mode comes from the L2Advertisement below; IPAddressPool has no
+  # protocol field (it was dropped by the API server and kept the app OutOfSync).
   addresses:
   - 192.168.1.128-192.168.1.255
 ---
