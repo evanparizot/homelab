@@ -6,7 +6,7 @@ Update it in the same commit as the work it describes.
 
 ## In progress
 
-- **Personal website at evan.parizot.dev** (`evanparizot/website` + `static-site/`)
+- **Personal website at evan.parizot.dev** (`evanparizot/website` + `static-site/`): live since 2026-12-12 (`a13a6bc`, `d415050`)
   - Website repo rebuilt as an Astro 7 site (home, projects, about; content in `src/data/`), fresh history on `master` (`1b69468`); old Angular code in `legacy-angular` (`d84497f`). `master` is branch-protected (force-push was allowed briefly for the reset, then re-enabled).
   - Content carried over from the 2022 site; needs review (intro still says Amazon, AWS certs expired).
   - Local dev needs Node >= 22.23.4 (nvm default is 26.15.0; run `nvm use default` in shells that still have 22.20.0).
@@ -26,6 +26,7 @@ Update it in the same commit as the work it describes.
 
 Newest first. One entry per commit or working session.
 
+- **2026-12-12** — evan.parizot.dev now serves the Astro site via nginx + git-sync. ~10 min outage during cutover: the new Service used a named targetPort (`http`) the old pod didn't define, so traffic to it was dropped until the new pod was ready; the new pod was itself blocked by git's "dubious ownership" check on the root-owned emptyDir (fixed with `--git-config=safe.directory:*`). Lesson: when changing a Service's targetPort, keep it compatible with the old pods until rollout finishes.
 - **2026-12-12** — Admin links page live at `https://admin.lab.parizot.dev` (`f59951a`, `admin-page/`).
 - **2026-12-12** — ArgoCD switched to annotation-based resource tracking (`argocd-cm`), then every app synced once to write the annotations. All 12 apps Synced/Healthy with no warnings; 63/63 pods running.
 - **2026-12-12** — ArgoCD app cleanup (`a0eda0b`, `fccdb4a`): removed `rupert-gpt` (source repo emptied, nothing deployed); `sealed-secrets` chart repo moved to `bitnami.github.io` (same 2.17.2/0.29.0); `metallb` ignores its runtime-injected CRD caBundle; Longhorn UI IP moved into chart values (dropped duplicate `apps/longhorn-ui-service.yaml`) and its `nodePort: null` drift ignored.
