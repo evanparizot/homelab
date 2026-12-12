@@ -41,7 +41,11 @@ spec:
           enabled: true
           storageClass: longhorn
           size: 1Gi
-        adminPassword: "default"
+        # Password comes from the pihole-admin SealedSecret in
+        # apps/pihole-admin-password.yaml, never from plain-text values.
+        admin:
+          existingSecret: pihole-admin
+          passwordKey: password
         customDnsEntries:
           - ip: 192.168.1.132
             hostname: grafana.home.lab

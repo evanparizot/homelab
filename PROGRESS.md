@@ -30,13 +30,14 @@ Update it in the same commit as the work it describes.
 - Optional: `sudo tailscale set --accept-dns=false` on node1, so the node's own DNS doesn't depend on Tailscale.
 - `kube-prometheus-stack` shows Missing in ArgoCD, so Prometheus/Grafana aren't running.
 - Pi-hole isn't the LAN's DNS: clients and nodes use the router (`192.168.1.254`). Once it answers, decide whether to point the router's DHCP DNS at `192.168.1.151` (and Tailscale split DNS for `home.lab`).
-- Pi-hole `adminPassword: "default"` is in plain text in `apps/pihole.yaml`; move it to a SealedSecret (`admin.existingSecret`).
 - Optional: disable SSH password auth on node1–4 now that key login works.
+- Back up the sealed-secrets controller key somewhere safe (never in this repo). Without it, a rebuilt cluster can't decrypt any committed SealedSecret.
 
 ## Log
 
 Newest first. One entry per commit or working session.
 
+- **2026-12-12** — Pi-hole admin password moved out of plain text into the `pihole-admin` SealedSecret (`apps/pihole-admin-password.yaml`). The old `"default"` stays in git history but no longer works.
 - **2026-12-12** — Tailscale on node1 (host level, v1.106.5) as subnet router for `192.168.1.0/24`; route approved, key expiry disabled. Verified ArgoCD reachable from a phone over Tailscale (self-signed cert warning, which led to the cert-manager work).
 - **2026-12-12** — Registered `parizot.dev` on Cloudflare, created tunnel `homelab`, routed `evan.parizot.dev`. Sealed tunnel credentials, filled in cloudflared config, pinned image to `2026.11.2`, added readiness probe. Added `pub-cert.pem` (public sealing cert, safe to commit).
 - **2026-12-12** — Set up SSH key login to node1–4 and turingpi (local `~/.ssh/config`, not in repo). Added `scripts/update-nodes.sh` + Makefile targets, `.editorconfig` (spaces only, 2 per level; Makefile keeps tabs), `CLAUDE.md`, this file, and the `/catchup` skill.
