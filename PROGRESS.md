@@ -12,9 +12,18 @@ Update it in the same commit as the work it describes.
   - Local dev needs Node >= 22.23.4 (nvm default is 26.15.0; run `nvm use default` in shells that still have 22.20.0).
   - Deploy: push to `master` → GitHub Action builds and force-publishes `dist/` to `deploy` → git-sync in `static-site` pulls it every 60s → nginx → Cloudflare tunnel.
   - Branches cleaned 2026-12-12: only `master`, `deploy`, `legacy-angular` remain. Old work branches preserved as tags `legacy/edit-project` and `legacy/pathfinderP2`.
-  - Repo homepage setting still `evanparizot.com` (old Angular site still live there): redirect or retire.
+  - GitHub repo homepage setting: change to `https://evan.parizot.dev` (no `gh` CLI here; do it in the web UI).
   - `npm audit`: 4 moderate, all build-time only (astro → svgo → css-select → css-what; not in the served output). Bump Astro once a release with a patched css-what is ≥2 weeks old (7.5.1 was too new on 2026-12-12).
   - Adding a public hostname: `cloudflared tunnel route dns homelab <host>`, add it to `cloudflared/config-map.yaml`, then restart the cloudflared pod (it doesn't reload config on its own).
+
+- **Retire the old evanparizot.com AWS hosting** (user doing it in the AWS console)
+  - Done 2026-12-12: `evanparizot.com` added to Cloudflare (nameservers `julio`/`leanna`), apex + `www` proxied to dummy `192.0.2.1`, redirect rule 301 → `https://evan.parizot.dev` + path (query string not preserved; tick the box if wanted). SPF `-all` + DMARC `reject` since the domain sends no mail.
+  - AWS to delete: CircleCI IAM user + keys (and CircleCI context `aws-s3-parizot`), 3 CloudFront distributions (site, staging, assets), S3 `evanparizot.com` / `beta.evanparizot.com` / assets bucket, API Gateway `api.evanparizot.com` + Lambda/DynamoDB/logs in us-east-2, ACM certs (us-east-1, us-east-2). Route 53 zone **on or after 2026-12-14** (cached NS). Then check Bills / Tag Editor, optionally close the account.
+  - Optional: transfer the registration from Squarespace to Cloudflare Registrar (expires 2027-10-18).
+- **parizot.info** (later; some things depend on it)
+  - DNS at Squarespace (old Google Domains). Dangling records whose targets no longer exist: A `@` → S3 `parizot.info` and A `test` → S3 `test.parizot.info` (us-east-2, both NoSuchBucket: takeover risk, delete first), CNAMEs `dev`, `dev.evan` → missing GCS buckets.
+  - Still live: GCS bucket `assets.parizot.info` (publicly listable; its 21 files copied to `C:\Users\Evan\Pictures\parizot-info-assets\`), Google verification CNAME `qjans3ul52wu`, Mailgun MX/SPF/DKIM (`krs._domainkey`).
+  - Before dropping the domain: move any accounts using `@parizot.info` addresses; check what in the two Google accounts and Mailgun is still needed.
 
 ## Next up
 
@@ -28,6 +37,7 @@ Update it in the same commit as the work it describes.
 
 Newest first. One entry per commit or working session.
 
+- **2026-12-12** — evanparizot.com moved to Cloudflare and redirects to evan.parizot.dev; AWS teardown checklist and parizot.info findings recorded under In progress.
 - **2026-12-12** — evan.parizot.dev now serves the Astro site via nginx + git-sync. ~10 min outage during cutover: the new Service used a named targetPort (`http`) the old pod didn't define, so traffic to it was dropped until the new pod was ready; the new pod was itself blocked by git's "dubious ownership" check on the root-owned emptyDir (fixed with `--git-config=safe.directory:*`). Lesson: when changing a Service's targetPort, keep it compatible with the old pods until rollout finishes.
 - **2026-12-12** — Admin links page live at `https://admin.lab.parizot.dev` (`f59951a`, `admin-page/`).
 - **2026-12-12** — ArgoCD switched to annotation-based resource tracking (`argocd-cm`), then every app synced once to write the annotations. All 12 apps Synced/Healthy with no warnings; 63/63 pods running.
