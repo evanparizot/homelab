@@ -55,6 +55,7 @@ make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
   - `/etc/sysctl.d/99-tailscale.conf` on node1 persists IPv4/IPv6 forwarding.
   - Brought up with `sudo tailscale up --advertise-routes=192.168.1.0/24` (never `--accept-routes` on node1).
   - In the Tailscale admin console: route approved and key expiry disabled for node1.
+- **SSH:** node1–4 are key-only (`/etc/ssh/sshd_config.d/00-disable-passwords.conf`, which wins over cloud-init's `50-cloud-init.conf`). The only authorized key is `~/.ssh/id_ed25519` in WSL. If it's lost, recover through the Turing Pi BMC serial console (`turingpi`, which still accepts its root password).
 - **Public: Cloudflare tunnel.** `cloudflared/` routes public hostnames under `parizot.dev` (tunnel `homelab`). Never route admin dashboards through it; Longhorn's UI has no auth.
 
 ## Secrets

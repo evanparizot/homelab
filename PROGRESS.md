@@ -30,12 +30,13 @@ Update it in the same commit as the work it describes.
 - Optional: `sudo tailscale set --accept-dns=false` on node1, so the node's own DNS doesn't depend on Tailscale.
 - Home Assistant image is `:stable`, so every pod restart can upgrade it (it jumped to 2026.12.2 on 2026-12-12). Pin a version.
 - Pi-hole isn't the LAN's DNS: clients and nodes use the router (`192.168.1.254`). Once it answers, decide whether to point the router's DHCP DNS at `192.168.1.151` (optionally also as Tailscale's DNS server, for ad-blocking away from home).
-- Optional: disable SSH password auth on node1–4 now that key login works.
+- Add a second SSH key to node1–4 (e.g. from a laptop or phone) so losing the WSL key isn't a lockout.
 
 ## Log
 
 Newest first. One entry per commit or working session.
 
+- **2026-12-12** — SSH password login disabled on node1–4 (one node at a time, key login verified after each). `pihole.lab.parizot.dev/` now redirects to `/admin/`.
 - **2026-12-12** — Monitoring live for the first time (`0508909`): kube-prometheus-stack was stuck since it was added (webhook-disable setting at a key the chart ignores + `Replace=true` re-creating leftover hook RBAC). Fixed values, terminated the stuck ArgoCD operation. Grafana/Prometheus/Alertmanager at `*.lab.parizot.dev`; Grafana login from `grafana-admin` SealedSecret (chart default rejected). Tip: after a push, child apps may lag up to 3 min; hard-refresh the specific app to pick it up immediately.
 - **2026-12-12** — `homelab` root app OutOfSync fixed: MetalLB IPAddressPool had a `protocol: layer2` field from the old config format; the API server dropped it, so live never matched Git.
 - **2026-12-12** — Backed up all 20 sealed-secrets controller keys into KeePass (local copy shredded). Procedure in CLAUDE.md. Home Assistant proxy trust set in its UI; all `*.lab` dashboards except monitoring working.
