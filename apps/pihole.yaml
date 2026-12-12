@@ -46,12 +46,8 @@ spec:
         admin:
           existingSecret: pihole-admin
           passwordKey: password
-        customDnsEntries:
-          - ip: 192.168.1.132
-            hostname: grafana.home.lab
-          - ip: 192.168.1.131
-            hostname: prometheus.home.lab
-          - ip: 192.168.1.152
-            hostname: home-assistant.home.lab
-          - ip: 192.168.1.150
-            hostname: pihole.home.lab
+        # Dashboards are named via *.lab.parizot.dev (public DNS -> Traefik), so
+        # Pi-hole needs no local records. To add some, use the chart's format:
+        #   dnsmasq:
+        #     customDnsEntries:
+        #       - address=/example.home.lab/192.168.1.x

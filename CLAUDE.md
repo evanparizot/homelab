@@ -34,7 +34,7 @@ make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
 | `longhorn-ui-service` | Raw manifest | Exposes Longhorn UI |
 | `sealed-secrets` | Helm | Manages encrypted secrets via `kubeseal` |
 | `kube-prometheus-stack` | Helm | Prometheus + Grafana in `monitoring` ns |
-| `pihole` | Helm | DNS/ad-blocking; custom DNS entries for `.home.lab` |
+| `pihole` | Helm | DNS/ad-blocking; admin password from a SealedSecret |
 | `cloudflared` | Raw manifest | Cloudflare tunnel |
 | `home-assistant` | Points to `home-assistant/` path | Raw K8s manifests |
 | `rupert-gpt` | Points to external repo `evanparizot/rupert-gpt` | Deployed to `bots` ns |
@@ -53,7 +53,7 @@ make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
 
 ## Remote Access
 
-- **Admin (private): Tailscale.** node1 runs Tailscale at the host level (not in k8s, so it still works when the cluster is broken) as a subnet router advertising `192.168.1.0/24`. Any device on the tailnet reaches the MetalLB IPs above and SSHes to the nodes as if at home. Optionally, split DNS can send `home.lab` to Pi-hole (`192.168.1.151`) once Pi-hole answers queries. This lives outside Git:
+- **Admin (private): Tailscale.** node1 runs Tailscale at the host level (not in k8s, so it still works when the cluster is broken) as a subnet router advertising `192.168.1.0/24`. Any device on the tailnet reaches the MetalLB IPs above and SSHes to the nodes as if at home. This lives outside Git:
   - `/etc/sysctl.d/99-tailscale.conf` on node1 persists IPv4/IPv6 forwarding.
   - Brought up with `sudo tailscale up --advertise-routes=192.168.1.0/24` (never `--accept-routes` on node1).
   - In the Tailscale admin console: route approved and key expiry disabled for node1.
