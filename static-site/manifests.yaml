@@ -74,6 +74,9 @@ spec:
             - --link=current
             - --period=60s
             - --depth=1
+            # The emptyDir is owned by root (group 65533 via fsGroup); without this,
+            # git refuses it as "dubious ownership" and nothing ever syncs.
+            - --git-config=safe.directory:*
             # Keep retrying (e.g. GitHub hiccups) instead of crash-looping.
             - --max-failures=-1
           volumeMounts:
