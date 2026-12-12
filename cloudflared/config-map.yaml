@@ -5,9 +5,9 @@ metadata:
   namespace: cloudflared
 data:
   config.yaml: |
-    tunnel: <tunnel-id>
+    tunnel: 3cf1ee9d-ef51-409e-9f26-54e9ece6d7b6
     credentials-file: /etc/cloudflared/credentials.json
     ingress:
-      - hostname: <subdomain.yourdomain.com>
+      - hostname: evan.parizot.dev
         service: http://nginx.static-site.svc.cluster.local:80
       - service: http_status:404

@@ -1,2 +1,5 @@
 charts/**/charts
 commands.txt
+# Plaintext secrets: only commit the kubeseal output
+unsealed*.json
+credentials.json

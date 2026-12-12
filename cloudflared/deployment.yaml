@@ -15,13 +15,20 @@ spec:
     spec:
       containers:
         - name: cloudflared
-          image: cloudflare/cloudflared:latest
+          image: cloudflare/cloudflared:2026.11.2
           command:
             - cloudflared
             - tunnel
             - --config
             - /etc/cloudflared/config.yaml
+            - --metrics
+            - 0.0.0.0:2000
             - run
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 2000
+            periodSeconds: 10
           volumeMounts:
             - name: config
               mountPath: /etc/cloudflared/config.yaml
