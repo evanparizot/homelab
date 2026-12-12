@@ -48,6 +48,14 @@ make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
 - `192.168.1.151` — Pi-hole DNS
 - `192.168.1.152` — Home Assistant
 
+## Remote Access
+
+- **Admin (private): Tailscale.** node1 runs Tailscale at the host level (not in k8s, so it still works when the cluster is broken) as a subnet router advertising `192.168.1.0/24`. Any device on the tailnet reaches the MetalLB IPs above and SSHes to the nodes as if at home. Split DNS sends `home.lab` to Pi-hole (`192.168.1.151`). This lives outside Git:
+  - `/etc/sysctl.d/99-tailscale.conf` on node1 persists IPv4/IPv6 forwarding.
+  - Brought up with `sudo tailscale up --advertise-routes=192.168.1.0/24` (never `--accept-routes` on node1).
+  - In the Tailscale admin console: route approved, key expiry disabled for node1, split DNS for `home.lab`.
+- **Public: Cloudflare tunnel.** `cloudflared/` routes public hostnames under `parizot.dev` (tunnel `homelab`). Never route admin dashboards through it; Longhorn's UI has no auth.
+
 ## Secrets
 
 Secrets are managed with Sealed Secrets (`kubeseal`). To create a new sealed secret:
