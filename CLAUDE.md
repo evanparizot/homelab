@@ -1,0 +1,86 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+This is an ArgoCD **App of Apps** GitOps repository for a home Kubernetes cluster. Changes pushed to `master` are automatically synced to the cluster by ArgoCD (automated prune + selfHeal enabled on all apps).
+
+## Common Commands
+
+```bash
+make deploy    # Apply root-application.yaml to bootstrap ArgoCD app-of-apps
+make refresh   # Force a hard refresh of the homelab ArgoCD app
+make sync      # Sync the homelab app via argocd CLI
+make status    # Show current app status
+make all       # Run all of the above in sequence
+
+make update-nodes          # apt upgrade every k3s node, one at a time (no reboots)
+make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
+```
+
+## Architecture
+
+**App of Apps pattern:**
+- `root-application.yaml` — The single ArgoCD Application applied manually (`make deploy`) that watches the `apps/` directory
+- `apps/` — Each YAML here is an ArgoCD `Application` manifest (and sometimes bundled raw K8s resources) that ArgoCD deploys
+- Application-specific raw manifests live in their own top-level directories (e.g., `home-assistant/`)
+
+**Infrastructure services in `apps/`:**
+| App | Type | Notes |
+|---|---|---|
+| `metallb` | Helm | Load balancer; IP pool `192.168.1.128-255` |
+| `longhorn-system` | ArgoCD app | Block storage (storageClass: `longhorn`) |
+| `longhorn-ui-service` | Raw manifest | Exposes Longhorn UI |
+| `sealed-secrets` | Helm | Manages encrypted secrets via `kubeseal` |
+| `kube-prometheus-stack` | Helm | Prometheus + Grafana in `monitoring` ns |
+| `pihole` | Helm | DNS/ad-blocking; custom DNS entries for `.home.lab` |
+| `cloudflared` | Raw manifest | Cloudflare tunnel |
+| `home-assistant` | Points to `home-assistant/` path | Raw K8s manifests |
+| `rupert-gpt` | Points to external repo `evanparizot/rupert-gpt` | Deployed to `bots` ns |
+
+**Service IPs (MetalLB):**
+- `192.168.1.129` — Longhorn UI
+- `192.168.1.130` — ArgoCD UI
+- `192.168.1.131` — Prometheus
+- `192.168.1.132` — Grafana
+- `192.168.1.150` — Pi-hole web
+- `192.168.1.151` — Pi-hole DNS
+- `192.168.1.152` — Home Assistant
+
+## Secrets
+
+Secrets are managed with Sealed Secrets (`kubeseal`). To create a new sealed secret:
+
+```bash
+# 1. Create a plain secret as JSON (dry-run, not applied)
+kubectl create secret generic ${NAME} \
+  --namespace ${NAMESPACE} \
+  --from-literal=key-name='value' \
+  --dry-run=client -o json > unsealed.json
+
+# 2. Seal it with the cluster's public cert
+kubeseal --cert pub-cert.pem --format yaml < unsealed.json > sealed.yaml
+
+# 3. Commit sealed.yaml — never commit unsealed.json
+```
+
+## Progress Tracking
+
+`PROGRESS.md` holds what's in flight, what's next, and a dated log. Read it at the start of a session (`/catchup` summarizes it along with git state and all available commands). Whenever you commit work, update `PROGRESS.md` in the same commit: move finished items into the log, and record new blockers or next steps.
+
+## Scripts
+
+Helper scripts live in `scripts/`. Every script starts with a comment block describing what it does and how to use it, because `/catchup` reads that header to list the available commands. Add a Makefile target for any script that's run regularly.
+
+## Formatting
+
+Indent with spaces, never tab characters, in every file (2 spaces per level), as set in `.editorconfig`. The only exception is `Makefile`, which must use real tabs for recipe lines.
+
+## Adding a New Application
+
+1. Create a new ArgoCD `Application` manifest in `apps/<name>.yaml`
+2. For Helm-based apps, inline `valuesObject` directly in the manifest
+3. For apps with custom manifests, create a directory `<name>/` and point the app's `source.path` there
+4. Use `argocd.argoproj.io/sync-wave` annotations to control ordering when dependencies exist
+5. Push to `master` — ArgoCD will auto-sync
