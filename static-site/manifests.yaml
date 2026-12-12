@@ -1,3 +1,9 @@
+# Personal website, public at https://evan.parizot.dev via the Cloudflare tunnel
+# (cloudflared routes to nginx.static-site.svc:80).
+#
+# Source: github.com/evanparizot/website. Its GitHub Action builds the Astro site and
+# publishes dist/ to the `deploy` branch; the git-sync sidecar pulls that branch every
+# minute into a shared volume that nginx serves. No image builds or tag bumps needed.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -6,17 +12,39 @@ metadata:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: nginx-html
+  name: nginx-conf
   namespace: static-site
 data:
-  index.html: |
-    <!DOCTYPE html>
-    <html>
-    <head><title>Turing Pi</title></head>
-    <body>
-      <h1>Hello from Turing Pi</h1>
-    </body>
-    </html>
+  default.conf: |
+    server {
+      listen 80;
+      server_name _;
+      root /git/current;
+      index index.html;
+
+      # Behind Cloudflare the scheme is https but nginx sees http; keep
+      # redirects (e.g. /about -> /about/) relative so they don't downgrade.
+      absolute_redirect off;
+
+      gzip on;
+      gzip_types text/css application/javascript image/svg+xml application/json;
+
+      location / {
+        try_files $uri $uri/ =404;
+      }
+
+      # Astro's hashed build assets never change, so cache them hard.
+      location /_astro/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+      }
+
+      location /images/ {
+        expires 7d;
+      }
+
+      error_page 404 /404.html;
+    }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -33,18 +61,60 @@ spec:
       labels:
         app: nginx
     spec:
+      securityContext:
+        # git-sync runs as uid/gid 65533; let it write the shared volume.
+        fsGroup: 65533
       containers:
-        - name: nginx
-          image: nginx:stable-alpine
-          ports:
-            - containerPort: 80
+        - name: git-sync
+          image: registry.k8s.io/git-sync/git-sync:v4.8.1
+          args:
+            - --repo=https://github.com/evanparizot/website
+            - --ref=deploy
+            - --root=/git
+            - --link=current
+            - --period=60s
+            - --depth=1
+            # Keep retrying (e.g. GitHub hiccups) instead of crash-looping.
+            - --max-failures=-1
           volumeMounts:
-            - name: html
-              mountPath: /usr/share/nginx/html
+            - name: site
+              mountPath: /git
+          resources:
+            requests:
+              cpu: 5m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+        - name: nginx
+          image: nginx:1.30.8-alpine
+          ports:
+            - name: http
+              containerPort: 80
+          # Ready only once git-sync has checked out the site.
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          volumeMounts:
+            - name: site
+              mountPath: /git
+              readOnly: true
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d
+              readOnly: true
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
       volumes:
-        - name: html
+        - name: site
+          emptyDir: {}
+        - name: nginx-conf
           configMap:
-            name: nginx-html
+            name: nginx-conf
 ---
 apiVersion: v1
 kind: Service
@@ -55,5 +125,6 @@ spec:
   selector:
     app: nginx
   ports:
-    - port: 80
-      targetPort: 80
+    - name: http
+      port: 80
+      targetPort: http

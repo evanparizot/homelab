@@ -6,9 +6,14 @@ Update it in the same commit as the work it describes.
 
 ## In progress
 
-- **Static site** (`static-site/`, served at `https://evan.parizot.dev` via the Cloudflare tunnel)
-  - Live with a placeholder page. Next: real content (a ConfigMap is fine for a page or two; a built image or separate repo scales better).
+- **Personal website at evan.parizot.dev** (`evanparizot/website` + `static-site/`)
+  - Website repo rebuilt as an Astro 7 site (home, projects, about; content in `src/data/`), fresh history on `master` (`1b69468`); old Angular code in `legacy-angular` (`d84497f`). `master` is branch-protected (force-push was allowed briefly for the reset, then re-enabled).
+  - Content carried over from the 2022 site; needs review (intro still says Amazon, AWS certs expired).
+  - Local dev needs Node >= 22.23.4 (nvm default is 26.15.0; run `nvm use default` in shells that still have 22.20.0).
+  - Deploy: push to `master` → GitHub Action builds and force-publishes `dist/` to `deploy` → git-sync in `static-site` pulls it every 60s → nginx → Cloudflare tunnel.
+  - Old repo leftovers: 13 dependabot branches, `edit-project`, `pathfinderP2`; repo homepage still `evanparizot.com` (old site still live there).
   - Adding a public hostname: `cloudflared tunnel route dns homelab <host>`, add it to `cloudflared/config-map.yaml`, then restart the cloudflared pod (it doesn't reload config on its own).
+
 ## Next up
 
 - Home Assistant image is `:stable`, so every pod restart can upgrade it (it jumped to 2026.12.2 on 2026-12-12). Pin a version.
@@ -21,6 +26,7 @@ Update it in the same commit as the work it describes.
 
 Newest first. One entry per commit or working session.
 
+- **2026-12-12** — Admin links page live at `https://admin.lab.parizot.dev` (`f59951a`, `admin-page/`).
 - **2026-12-12** — ArgoCD switched to annotation-based resource tracking (`argocd-cm`), then every app synced once to write the annotations. All 12 apps Synced/Healthy with no warnings; 63/63 pods running.
 - **2026-12-12** — ArgoCD app cleanup (`a0eda0b`, `fccdb4a`): removed `rupert-gpt` (source repo emptied, nothing deployed); `sealed-secrets` chart repo moved to `bitnami.github.io` (same 2.17.2/0.29.0); `metallb` ignores its runtime-injected CRD caBundle; Longhorn UI IP moved into chart values (dropped duplicate `apps/longhorn-ui-service.yaml`) and its `nodePort: null` drift ignored.
 - **2026-12-12** — Trusted HTTPS dashboards complete: wildcard `*.lab.parizot.dev` cert on letsencrypt-prod, Traefik routes for argocd, longhorn, pihole, home-assistant, grafana, prometheus, alertmanager. Pi-hole answers DNS (`dns_listeningMode: ALL` + MetalLB shared IP) but isn't used as network DNS yet (deferred).
