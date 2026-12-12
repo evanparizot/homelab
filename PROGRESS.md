@@ -9,11 +9,9 @@ Update it in the same commit as the work it describes.
 - **Static site** (`static-site/`, served at `https://evan.parizot.dev` via the Cloudflare tunnel)
   - Live with a placeholder page. Next: real content (a ConfigMap is fine for a page or two; a built image or separate repo scales better).
   - Adding a public hostname: `cloudflared tunnel route dns homelab <host>`, add it to `cloudflared/config-map.yaml`, then restart the cloudflared pod (it doesn't reload config on its own).
-- **ArgoCD apps not cleanly synced** (all pre-existing; found 2026-12-12)
-  - `sealed-secrets`: Unknown. ArgoCD can't fetch chart `2.17.2` from `https://bitnami-labs.github.io/sealed-secrets` ("not a valid chart repository or cannot be reached"). The controller still runs (0.29.0), but ArgoCD isn't managing it.
-  - `rupert-gpt`: Unknown. The app points at `k8s/` in `evanparizot/rupert-gpt`, but that repo now only contains `README.md`. Decide: restore the manifests or remove the app.
-  - `metallb`: OutOfSync on `CustomResourceDefinition/bgppeers.metallb.io`, probably the webhook CA bundle MetalLB injects at runtime (fix with `ignoreDifferences`).
-  - `longhorn-system`: OutOfSync with SharedResourceWarnings: Longhorn's CRDs are claimed by both `longhorn-system` and a `longhorn` app/instance label, likely from an earlier install.
+- **ArgoCD resource tracking** (last piece of the app cleanup)
+  - Every app is Synced/Healthy. `longhorn-system` still shows 22 SharedResourceWarnings: Longhorn's chart sets `app.kubernetes.io/instance: longhorn`, which collides with ArgoCD's default label-based tracking.
+  - Fix: set `application.resourceTrackingMethod: annotation` in `argocd-cm` (outside Git; ArgoCD was installed by hand), then hard-refresh the apps so auto-sync adds the tracking annotations.
 
 ## Next up
 
@@ -27,6 +25,7 @@ Update it in the same commit as the work it describes.
 
 Newest first. One entry per commit or working session.
 
+- **2026-12-12** — ArgoCD app cleanup (`a0eda0b`, `fccdb4a`): removed `rupert-gpt` (source repo emptied, nothing deployed); `sealed-secrets` chart repo moved to `bitnami.github.io` (same 2.17.2/0.29.0); `metallb` ignores its runtime-injected CRD caBundle; Longhorn UI IP moved into chart values (dropped duplicate `apps/longhorn-ui-service.yaml`) and its `nodePort: null` drift ignored.
 - **2026-12-12** — Trusted HTTPS dashboards complete: wildcard `*.lab.parizot.dev` cert on letsencrypt-prod, Traefik routes for argocd, longhorn, pihole, home-assistant, grafana, prometheus, alertmanager. Pi-hole answers DNS (`dns_listeningMode: ALL` + MetalLB shared IP) but isn't used as network DNS yet (deferred).
 - **2026-12-12** — SSH password login disabled on node1–4 (one node at a time, key login verified after each). `pihole.lab.parizot.dev/` now redirects to `/admin/`.
 - **2026-12-12** — Monitoring live for the first time (`0508909`): kube-prometheus-stack was stuck since it was added (webhook-disable setting at a key the chart ignores + `Replace=true` re-creating leftover hook RBAC). Fixed values, terminated the stuck ArgoCD operation. Grafana/Prometheus/Alertmanager at `*.lab.parizot.dev`; Grafana login from `grafana-admin` SealedSecret (chart default rejected). Tip: after a push, child apps may lag up to 3 min; hard-refresh the specific app to pick it up immediately.
