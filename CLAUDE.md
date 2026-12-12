@@ -33,7 +33,7 @@ make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
 | `longhorn-system` | ArgoCD app | Block storage (storageClass: `longhorn`) |
 | `longhorn-ui-service` | Raw manifest | Exposes Longhorn UI |
 | `sealed-secrets` | Helm | Manages encrypted secrets via `kubeseal` |
-| `kube-prometheus-stack` | Helm | Prometheus + Grafana in `monitoring` ns |
+| `kube-prometheus-stack` | Helm | Prometheus + Grafana + Alertmanager in `monitoring` ns; Grafana login from a SealedSecret |
 | `pihole` | Helm | DNS/ad-blocking; admin password from a SealedSecret |
 | `cloudflared` | Raw manifest | Cloudflare tunnel |
 | `home-assistant` | Points to `home-assistant/` path | Raw K8s manifests |
@@ -42,14 +42,12 @@ make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
 **Service IPs (MetalLB):**
 - `192.168.1.140` — Longhorn UI
 - `192.168.1.130` — ArgoCD UI
-- `192.168.1.131` — Prometheus
-- `192.168.1.132` — Grafana
 - `192.168.1.150` — Pi-hole web
 - `192.168.1.151` — Pi-hole DNS
 - `192.168.1.152` — Home Assistant
 - `192.168.1.128` — Traefik (k3s built-in), serves `*.lab.parizot.dev`
 
-**Private dashboards (HTTPS, wildcard Let's Encrypt cert via cert-manager):** `argocd.lab.parizot.dev`, `longhorn.lab.parizot.dev`, `pihole.lab.parizot.dev`, `home-assistant.lab.parizot.dev`. Routes are Traefik IngressRoutes in `lab-routes/`; `*.lab.parizot.dev` is a DNS-only Cloudflare record pointing at Traefik, so it only works on the LAN or over Tailscale.
+**Private dashboards (HTTPS, wildcard Let's Encrypt cert via cert-manager):** `argocd.lab.parizot.dev`, `longhorn.lab.parizot.dev`, `pihole.lab.parizot.dev`, `home-assistant.lab.parizot.dev`, `grafana.lab.parizot.dev`, `prometheus.lab.parizot.dev`, `alertmanager.lab.parizot.dev`. Routes are Traefik IngressRoutes in `lab-routes/`; `*.lab.parizot.dev` is a DNS-only Cloudflare record pointing at Traefik, so it only works on the LAN or over Tailscale.
 
 ## Remote Access
 
@@ -74,6 +72,19 @@ kubectl create secret generic ${NAME} \
 kubeseal --cert pub-cert.pem --format yaml < unsealed.json > sealed.yaml
 
 # 3. Commit sealed.yaml — never commit unsealed.json
+```
+
+No `kubectl` in WSL? Build the Secret JSON directly and pipe it to `kubeseal`, reading the value with `read -rsp` so it never hits the terminal or shell history (see the commands used for `cert-manager/sealed-cloudflare-api-token.yaml`).
+
+**Controller key backup.** Every SealedSecret in this repo is only decryptable by the controller's private keys (`kube-system`, label `sealedsecrets.bitnami.com/sealed-secrets-key`). The controller adds a key every 30 days and keeps the old ones. `pub-cert.pem` here is the 2026-12-05 key; re-back-up whenever it's refreshed. Backups are highly sensitive: password manager or encrypted storage only, **never this repo**.
+
+```bash
+# Back up (all keys)
+(umask 077; ssh node1 "sudo k3s kubectl -n kube-system get secret -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml" > ~/sealed-secrets-keys-$(date +%F).yaml)
+
+# Restore on a rebuilt cluster, then restart the controller so it loads them
+kubectl apply -f sealed-secrets-keys-YYYY-MM-DD.yaml
+kubectl -n kube-system delete pod -l app.kubernetes.io/name=sealed-secrets
 ```
 
 ## Progress Tracking

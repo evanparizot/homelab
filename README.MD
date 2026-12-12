@@ -1,30 +1,26 @@
 # Overview
 
-ArgoCD deployment manifests for home Kubernetes cluster.
+ArgoCD app-of-apps GitOps repo for a home k3s cluster (Turing Pi). Pushes to `master` sync automatically.
 
-## Miscellaneous
+- `CLAUDE.md`: architecture, service IPs, remote access, secrets workflow, conventions.
+- `PROGRESS.md`: what's in flight, what's next, and a dated log.
 
-Longhorn UI: `192.168.1.140`
-Argo UI: `192.168.1.130`
-Prometheus: `192.168.1.131`
+## Dashboards
 
-```bash
-kubectl patch service argocd-server -n argocd --patch '{ "spec": { "type": "LoadBalancer", "loadBalancerIP": "192.168.1.130" } }'
-```
+Private, at home or over Tailscale (trusted wildcard cert):
 
-```bash
-kubectl patch service prometheus-server -n prometheus --patch '{ "spec": { "type": "LoadBalancer", "loadBalancerIP": "192.168.1.131" } }'
-```
+| Service | URL |
+|---|---|
+| ArgoCD | https://argocd.lab.parizot.dev |
+| Longhorn | https://longhorn.lab.parizot.dev |
+| Pi-hole | https://pihole.lab.parizot.dev/admin/ |
+| Home Assistant | https://home-assistant.lab.parizot.dev |
+| Grafana | https://grafana.lab.parizot.dev |
+| Prometheus | https://prometheus.lab.parizot.dev |
+| Alertmanager | https://alertmanager.lab.parizot.dev |
 
-Secrets Commands
+Public, via Cloudflare tunnel: https://evan.parizot.dev
 
-```bash
-kubectl create secret generic ${NAME} \
-  --namespace ${NAMESPACE} \
-  --from-literal=key-name='sk-xxxx' \
-  --dry-run=client -o json > unsealed.json
-```
+## Secrets
 
-```bash
-kubeseal --cert pub-cert.pem --format yaml < unsealed.json > sealed.yaml
-```
+Sealed with `kubeseal` against `pub-cert.pem`; only the sealed output is committed. See `CLAUDE.md` for the commands and the controller key backup/restore procedure.
