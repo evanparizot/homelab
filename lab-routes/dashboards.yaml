@@ -15,6 +15,17 @@ spec:
           port: 80
   tls: {}
 ---
+# Pi-hole v6 answers 403 at /, so send the bare hostname to the admin UI.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: pihole-root-to-admin
+  namespace: pihole
+spec:
+  redirectRegex:
+    regex: ^https://pihole\.lab\.parizot\.dev/?$
+    replacement: https://pihole.lab.parizot.dev/admin/
+---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -26,6 +37,8 @@ spec:
   routes:
     - match: Host(`pihole.lab.parizot.dev`)
       kind: Rule
+      middlewares:
+        - name: pihole-root-to-admin
       services:
         - name: pihole-web
           port: 80

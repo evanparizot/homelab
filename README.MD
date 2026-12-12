@@ -13,7 +13,7 @@ Private, at home or over Tailscale (trusted wildcard cert):
 |---|---|
 | ArgoCD | https://argocd.lab.parizot.dev |
 | Longhorn | https://longhorn.lab.parizot.dev |
-| Pi-hole | https://pihole.lab.parizot.dev/admin/ |
+| Pi-hole | https://pihole.lab.parizot.dev |
 | Home Assistant | https://home-assistant.lab.parizot.dev |
 | Grafana | https://grafana.lab.parizot.dev |
 | Prometheus | https://prometheus.lab.parizot.dev |
