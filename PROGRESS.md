@@ -6,36 +6,28 @@ Update it in the same commit as the work it describes.
 
 ## In progress
 
-- **Static site via Cloudflare tunnel** (`apps/cloudflared.yaml`, `cloudflared/`, `apps/static-site.yaml`, `static-site/`)
-  - nginx serves a placeholder page in the `static-site` namespace; cloudflared routes `evan.parizot.dev` to it.
-  - Tunnel `homelab` (`3cf1ee9d-ef51-409e-9f26-54e9ece6d7b6`) created locally; credentials sealed in `cloudflared/sealed-secret.yaml`.
-  - Live as of 2026-12-12 (`61dedae`): cloudflared pod Ready, ArgoCD app Synced/Healthy, `https://evan.parizot.dev` serves the placeholder page.
-  - Next: replace the placeholder `index.html` with real content.
+- **Static site** (`static-site/`, served at `https://evan.parizot.dev` via the Cloudflare tunnel)
+  - Live with a placeholder page. Next: real content (a ConfigMap is fine for a page or two; a built image or separate repo scales better).
   - Adding a public hostname: `cloudflared tunnel route dns homelab <host>`, add it to `cloudflared/config-map.yaml`, then restart the cloudflared pod (it doesn't reload config on its own).
-- **Node maintenance script** (`scripts/update-nodes.sh`, `make update-nodes[-reboot]`)
-  - First real run 2026-12-12 (no reboots needed): worked end to end. The `--reboot` path (drain/reboot/uncordon/Longhorn wait) is still untested; first time a node shows reboot-required, try it on one worker (`./scripts/update-nodes.sh --reboot node4`), since the nodes run a vendor Rockchip kernel.
-  - unattended-upgrades is enabled on all nodes and installs security updates on its own (it doesn't reboot). `landscape-common` being "kept back" is Ubuntu phased updates, not an error.
-- **Trusted HTTPS for private dashboards** (`apps/cert-manager.yaml`, `cert-manager/`, `apps/lab-routes.yaml`, `lab-routes/`)
-  - Goal: `argocd.lab.parizot.dev`, `longhorn.lab.parizot.dev`, ... with real Let's Encrypt certs, reachable on the LAN and over Tailscale, never public.
-  - Done (`20aba3a`): cert-manager v1.21.3, staging + prod ClusterIssuers (Cloudflare DNS-01), wildcard cert `*.lab.parizot.dev` (staging issued in ~4 min), Traefik default TLSStore.
-  - Done (Cloudflare dashboard): DNS-only record `*.lab.parizot.dev` A `192.168.1.128` (Traefik).
-  - Written, not pushed: cert switched to `letsencrypt-prod`; Traefik IngressRoutes for argocd, longhorn, pihole, home-assistant + http→https redirect.
-  - Home Assistant: reverse-proxy trust (X-Forwarded-For, trusted proxy `10.42.0.0/16`) set in its UI on 2026-12-12; `https://home-assistant.lab.parizot.dev` works. Since 2026.12 HA stores HTTP settings in `.storage/http` and ignores the `http:` YAML block.
-- **Pi-hole DNS actually working**
-  - Done (`0d2537b` + MetalLB controller restart): UDP service shares `.151` with TCP. The restart was needed because MetalLB cached the TCP service's IP from before it had a sharing key.
-  - Written, not pushed: `dns_listeningMode: ALL`. Pi-hole v6 defaults to LOCAL and was ignoring every query from the LAN and the cluster, so it has never served DNS.
+- **ArgoCD apps not cleanly synced** (all pre-existing; found 2026-12-12)
+  - `sealed-secrets`: Unknown. ArgoCD can't fetch chart `2.17.2` from `https://bitnami-labs.github.io/sealed-secrets` ("not a valid chart repository or cannot be reached"). The controller still runs (0.29.0), but ArgoCD isn't managing it.
+  - `rupert-gpt`: Unknown. The app points at `k8s/` in `evanparizot/rupert-gpt`, but that repo now only contains `README.md`. Decide: restore the manifests or remove the app.
+  - `metallb`: OutOfSync on `CustomResourceDefinition/bgppeers.metallb.io`, probably the webhook CA bundle MetalLB injects at runtime (fix with `ignoreDifferences`).
+  - `longhorn-system`: OutOfSync with SharedResourceWarnings: Longhorn's CRDs are claimed by both `longhorn-system` and a `longhorn` app/instance label, likely from an earlier install.
 
 ## Next up
 
-- Optional: `sudo tailscale set --accept-dns=false` on node1, so the node's own DNS doesn't depend on Tailscale.
 - Home Assistant image is `:stable`, so every pod restart can upgrade it (it jumped to 2026.12.2 on 2026-12-12). Pin a version.
-- Pi-hole isn't the LAN's DNS: clients and nodes use the router (`192.168.1.254`). Once it answers, decide whether to point the router's DHCP DNS at `192.168.1.151` (optionally also as Tailscale's DNS server, for ad-blocking away from home).
 - Add a second SSH key to node1–4 (e.g. from a laptop or phone) so losing the WSL key isn't a lockout.
+- `update-nodes.sh --reboot` is untested; first time a node shows reboot-required, try it on one worker (`./scripts/update-nodes.sh --reboot node4`), since the nodes run a vendor Rockchip kernel. unattended-upgrades already installs security updates on its own (no reboots).
+- Optional: `sudo tailscale set --accept-dns=false` on node1, so the node's own DNS doesn't depend on Tailscale.
+- Deferred (2026-12-12): using Pi-hole as network DNS. It works (`192.168.1.151`), but the AT&T gateway likely can't hand it out via DHCP; options are per-device DNS, Tailscale global nameserver, or Pi-hole as DHCP server.
 
 ## Log
 
 Newest first. One entry per commit or working session.
 
+- **2026-12-12** — Trusted HTTPS dashboards complete: wildcard `*.lab.parizot.dev` cert on letsencrypt-prod, Traefik routes for argocd, longhorn, pihole, home-assistant, grafana, prometheus, alertmanager. Pi-hole answers DNS (`dns_listeningMode: ALL` + MetalLB shared IP) but isn't used as network DNS yet (deferred).
 - **2026-12-12** — SSH password login disabled on node1–4 (one node at a time, key login verified after each). `pihole.lab.parizot.dev/` now redirects to `/admin/`.
 - **2026-12-12** — Monitoring live for the first time (`0508909`): kube-prometheus-stack was stuck since it was added (webhook-disable setting at a key the chart ignores + `Replace=true` re-creating leftover hook RBAC). Fixed values, terminated the stuck ArgoCD operation. Grafana/Prometheus/Alertmanager at `*.lab.parizot.dev`; Grafana login from `grafana-admin` SealedSecret (chart default rejected). Tip: after a push, child apps may lag up to 3 min; hard-refresh the specific app to pick it up immediately.
 - **2026-12-12** — `homelab` root app OutOfSync fixed: MetalLB IPAddressPool had a `protocol: layer2` field from the old config format; the API server dropped it, so live never matched Git.
