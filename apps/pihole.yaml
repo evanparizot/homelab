@@ -33,6 +33,10 @@ spec:
           # them share .151 when both carry the same sharing key.
           annotations:
             metallb.universe.tf/allow-shared-ip: pihole-dns
+        ftl:
+          # Pi-hole v6 defaults to LOCAL, which only answers clients on the pod's
+          # own subnet (10.42.x) and silently ignores the LAN and Tailscale.
+          dns_listeningMode: ALL
         persistentVolumeClaim:
           enabled: true
           storageClass: longhorn
