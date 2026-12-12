@@ -40,20 +40,23 @@ make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
 | `rupert-gpt` | Points to external repo `evanparizot/rupert-gpt` | Deployed to `bots` ns |
 
 **Service IPs (MetalLB):**
-- `192.168.1.129` — Longhorn UI
+- `192.168.1.140` — Longhorn UI
 - `192.168.1.130` — ArgoCD UI
 - `192.168.1.131` — Prometheus
 - `192.168.1.132` — Grafana
 - `192.168.1.150` — Pi-hole web
 - `192.168.1.151` — Pi-hole DNS
 - `192.168.1.152` — Home Assistant
+- `192.168.1.128` — Traefik (k3s built-in), serves `*.lab.parizot.dev`
+
+**Private dashboards (HTTPS, wildcard Let's Encrypt cert via cert-manager):** `argocd.lab.parizot.dev`, `longhorn.lab.parizot.dev`, `pihole.lab.parizot.dev`, `home-assistant.lab.parizot.dev`. Routes are Traefik IngressRoutes in `lab-routes/`; `*.lab.parizot.dev` is a DNS-only Cloudflare record pointing at Traefik, so it only works on the LAN or over Tailscale.
 
 ## Remote Access
 
-- **Admin (private): Tailscale.** node1 runs Tailscale at the host level (not in k8s, so it still works when the cluster is broken) as a subnet router advertising `192.168.1.0/24`. Any device on the tailnet reaches the MetalLB IPs above and SSHes to the nodes as if at home. Split DNS sends `home.lab` to Pi-hole (`192.168.1.151`). This lives outside Git:
+- **Admin (private): Tailscale.** node1 runs Tailscale at the host level (not in k8s, so it still works when the cluster is broken) as a subnet router advertising `192.168.1.0/24`. Any device on the tailnet reaches the MetalLB IPs above and SSHes to the nodes as if at home. Optionally, split DNS can send `home.lab` to Pi-hole (`192.168.1.151`) once Pi-hole answers queries. This lives outside Git:
   - `/etc/sysctl.d/99-tailscale.conf` on node1 persists IPv4/IPv6 forwarding.
   - Brought up with `sudo tailscale up --advertise-routes=192.168.1.0/24` (never `--accept-routes` on node1).
-  - In the Tailscale admin console: route approved, key expiry disabled for node1, split DNS for `home.lab`.
+  - In the Tailscale admin console: route approved and key expiry disabled for node1.
 - **Public: Cloudflare tunnel.** `cloudflared/` routes public hostnames under `parizot.dev` (tunnel `homelab`). Never route admin dashboards through it; Longhorn's UI has no auth.
 
 ## Secrets

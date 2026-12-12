@@ -1,0 +1,50 @@
+# Plain-HTTP backends. `tls: {}` uses Traefik's default cert (the wildcard).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: longhorn
+  namespace: longhorn-system
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`longhorn.lab.parizot.dev`)
+      kind: Rule
+      services:
+        - name: longhorn-frontend
+          port: 80
+  tls: {}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: pihole
+  namespace: pihole
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`pihole.lab.parizot.dev`)
+      kind: Rule
+      services:
+        - name: pihole-web
+          port: 80
+  tls: {}
+---
+# Home Assistant rejects proxied requests until its configuration.yaml trusts
+# Traefik: http.use_x_forwarded_for: true, http.trusted_proxies: [10.42.0.0/16].
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: home-assistant
+  namespace: home-assistant
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`home-assistant.lab.parizot.dev`)
+      kind: Rule
+      services:
+        - name: home-assistant
+          port: 8123
+  tls: {}

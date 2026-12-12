@@ -15,20 +15,22 @@ Update it in the same commit as the work it describes.
 - **Node maintenance script** (`scripts/update-nodes.sh`, `make update-nodes[-reboot]`)
   - Written and its read-only checks tested; not yet run for real.
   - All four nodes had a reboot pending as of 2026-12-12. Try `./scripts/update-nodes.sh --reboot node4` first (vendor Rockchip kernel).
-- **Trusted HTTPS for private dashboards** (`apps/cert-manager.yaml`, `cert-manager/`)
+- **Trusted HTTPS for private dashboards** (`apps/cert-manager.yaml`, `cert-manager/`, `apps/lab-routes.yaml`, `lab-routes/`)
   - Goal: `argocd.lab.parizot.dev`, `longhorn.lab.parizot.dev`, ... with real Let's Encrypt certs, reachable on the LAN and over Tailscale, never public.
-  - Phase 1 (written, not pushed): cert-manager v1.21.3, Let's Encrypt staging + prod ClusterIssuers (DNS-01 via Cloudflare), wildcard cert `*.lab.parizot.dev` in kube-system, Traefik default TLSStore serving it.
-  - Blocked on: Cloudflare API token (Zone:DNS:Edit + Zone:Zone:Read, parizot.dev only) sealed as `cert-manager/sealed-cloudflare-api-token.yaml`.
-  - Then: confirm staging cert issues, switch `wildcard-certificate.yaml` to `letsencrypt-prod`.
-  - Phase 2: DNS for `*.lab.parizot.dev` → Traefik `192.168.1.128`, plus an Ingress per dashboard (ArgoCD needs HTTPS-to-backend handling; Home Assistant needs `trusted_proxies`).
-  - Also in this batch: Pi-hole UDP DNS fix (MetalLB `allow-shared-ip` so TCP+UDP services share `.151`).
+  - Done (`20aba3a`): cert-manager v1.21.3, staging + prod ClusterIssuers (Cloudflare DNS-01), wildcard cert `*.lab.parizot.dev` (staging issued in ~4 min), Traefik default TLSStore.
+  - Done (Cloudflare dashboard): DNS-only record `*.lab.parizot.dev` A `192.168.1.128` (Traefik).
+  - Written, not pushed: cert switched to `letsencrypt-prod`; Traefik IngressRoutes for argocd, longhorn, pihole, home-assistant + http→https redirect.
+  - Home Assistant needs `http: {use_x_forwarded_for: true, trusted_proxies: [10.42.0.0/16]}` in `/config/configuration.yaml` (on its PVC, not in Git) or it returns 400 via Traefik.
+- **Pi-hole DNS actually working**
+  - Done (`0d2537b` + MetalLB controller restart): UDP service shares `.151` with TCP. The restart was needed because MetalLB cached the TCP service's IP from before it had a sharing key.
+  - Written, not pushed: `dns_listeningMode: ALL`. Pi-hole v6 defaults to LOCAL and was ignoring every query from the LAN and the cluster, so it has never served DNS.
 
 ## Next up
 
 - Optional: `sudo tailscale set --accept-dns=false` on node1, so the node's own DNS doesn't depend on Tailscale.
-- Fix Longhorn UI docs: it's actually on `192.168.1.140` (per `apps/longhorn-ui-service.yaml` and the cluster); CLAUDE.md/README say `.129`.
 - `kube-prometheus-stack` shows Missing in ArgoCD, so Prometheus/Grafana aren't running.
-- Pi-hole isn't actually the LAN's DNS: clients and nodes use the router (`192.168.1.254`). After the UDP fix, decide whether to point the router's DHCP DNS at `192.168.1.151`.
+- Pi-hole isn't the LAN's DNS: clients and nodes use the router (`192.168.1.254`). Once it answers, decide whether to point the router's DHCP DNS at `192.168.1.151` (and Tailscale split DNS for `home.lab`).
+- Pi-hole `adminPassword: "default"` is in plain text in `apps/pihole.yaml`; move it to a SealedSecret (`admin.existingSecret`).
 - Optional: disable SSH password auth on node1–4 now that key login works.
 
 ## Log

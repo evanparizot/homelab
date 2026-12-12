@@ -1,0 +1,21 @@
+# HTTPS routes for private dashboards under *.lab.parizot.dev.
+# Traefik (192.168.1.128) serves them with the wildcard cert from cert-manager.
+# Private only: *.lab.parizot.dev resolves to a LAN IP, reachable at home or via Tailscale.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: lab-routes
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/evanparizot/homelab.git
+    targetRevision: HEAD
+    path: lab-routes
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

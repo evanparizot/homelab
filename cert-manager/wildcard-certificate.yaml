@@ -13,9 +13,9 @@ spec:
     - "*.lab.parizot.dev"
   issuerRef:
     kind: ClusterIssuer
-    # Start on staging to avoid Let's Encrypt rate limits; switch to
-    # letsencrypt-prod once staging issues successfully.
-    name: letsencrypt-staging
+    # Staging issued fine on 2026-12-12; now on prod. Use letsencrypt-staging
+    # again when experimenting, to avoid Let's Encrypt rate limits.
+    name: letsencrypt-prod
 ---
 # Traefik serves this certificate for any HTTPS route that doesn't name its own,
 # so Ingresses in any namespace get the wildcard without copying the secret.
