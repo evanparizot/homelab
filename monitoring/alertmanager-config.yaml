@@ -1,0 +1,62 @@
+# Alertmanager's whole configuration (selected as its global config via
+# alertmanagerSpec.alertmanagerConfiguration in apps/kube-prometheus-stack.yaml).
+# Lives here instead of the chart's `config` value because the operator reads the
+# Discord webhook straight from the SealedSecret (sealed-alertmanager-discord.yaml);
+# the plain-config route would need the URL inline, and the operator's validator
+# rejects `webhook_url_file` for Discord.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: homelab
+spec:
+  route:
+    receiver: discord
+    groupBy: [alertname, namespace]
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 12h
+    routes:
+      # Watchdog always fires (it proves the pipeline works); info is noise.
+      - receiver: "null"
+        matchers:
+          - name: alertname
+            matchType: "=~"
+            value: Watchdog|InfoInhibitor
+      - receiver: "null"
+        matchers:
+          - name: severity
+            matchType: "="
+            value: info
+  receivers:
+    - name: "null"
+    - name: discord
+      discordConfigs:
+        - apiURL:
+            name: alertmanager-discord
+            key: webhook-url
+          sendResolved: true
+  # Same as the chart's defaults: a critical alert silences the matching
+  # warning/info one, and a warning silences the matching info.
+  inhibitRules:
+    - sourceMatch:
+        - name: severity
+          value: critical
+      targetMatch:
+        - name: severity
+          matchType: "=~"
+          value: warning|info
+      equal: [namespace, alertname]
+    - sourceMatch:
+        - name: severity
+          value: warning
+      targetMatch:
+        - name: severity
+          value: info
+      equal: [namespace, alertname]
+    - sourceMatch:
+        - name: alertname
+          value: InfoInhibitor
+      targetMatch:
+        - name: severity
+          value: info
+      equal: [namespace]
