@@ -24,10 +24,14 @@ spec:
             - --metrics
             - 0.0.0.0:2000
             - run
+          ports:
+            # Named so monitoring/pod-monitors.yaml can scrape it.
+            - name: metrics
+              containerPort: 2000
           readinessProbe:
             httpGet:
               path: /ready
-              port: 2000
+              port: metrics
             periodSeconds: 10
           volumeMounts:
             - name: config

@@ -1,0 +1,53 @@
+# Blackbox exporter: probes URLs and DNS from inside the cluster for uptime,
+# latency and TLS expiry. What it probes is defined by the Probe resources in
+# monitoring/probes.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: blackbox-exporter
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: prometheus-blackbox-exporter
+    targetRevision: 12.0.0
+    helm:
+      releaseName: blackbox-exporter
+      valuesObject:
+        fullnameOverride: blackbox-exporter
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 64Mi
+        config:
+          modules:
+            http_2xx:
+              prober: http
+              timeout: 10s
+              http:
+                follow_redirects: true
+                preferred_ip_protocol: ip4
+                valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+            # Pi-hole answers A queries for a public name.
+            dns_pihole:
+              prober: dns
+              timeout: 5s
+              dns:
+                transport_protocol: udp
+                preferred_ip_protocol: ip4
+                query_name: evan.parizot.dev
+                query_type: A
+                valid_rcodes:
+                  - NOERROR
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

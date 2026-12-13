@@ -54,6 +54,10 @@ spec:
           upgradeVersionCheck: false
         defaultSettings:
           defaultDataPath: /mnt/ssd
+        # Scraped by kube-prometheus-stack; dashboard in the Community folder.
+        metrics:
+          serviceMonitor:
+            enabled: true
         service:
           ui:
             # Owned by the chart; the separate apps/longhorn-ui-service.yaml that

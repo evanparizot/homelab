@@ -20,6 +20,15 @@ spec:
     chart: metallb
     helm:
       releaseName: metallb
+      valuesObject:
+        # PodMonitors scrape the speaker/controller "monitoring" port directly.
+        # (The ServiceMonitor option needs a kube-rbac-proxy image from the retired
+        # gcr.io/kubebuilder registry.) Prometheus's ClusterRole already lets it
+        # read pods everywhere, so the chart's extra Role isn't needed.
+        prometheus:
+          rbacPrometheus: false
+          podMonitor:
+            enabled: true
   destination:
     server: https://kubernetes.default.svc
     namespace: metallb-system

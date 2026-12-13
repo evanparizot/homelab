@@ -24,10 +24,89 @@ spec:
               enabled: false
           tls:
             enabled: false
+        # k3s runs the scheduler, controller-manager and kube-proxy inside the
+        # single k3s process and stores state in SQLite, not etcd, so these scrape
+        # jobs find no targets and their "...Down" alerts fire forever.
+        kubeScheduler:
+          enabled: false
+        kubeControllerManager:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+        defaultRules:
+          rules:
+            etcd: false
+            kubeSchedulerAlerting: false
+            kubeSchedulerRecording: false
+            kubeControllerManager: false
+            kubeProxy: false
+            windows: false
         grafana:
           # Reached via https://grafana.lab.parizot.dev (lab-routes/monitoring.yaml).
           service:
             type: ClusterIP
+          # Dashboards from ConfigMaps (label grafana_dashboard=1, any namespace)
+          # land in the folder named by their grafana_folder annotation, e.g. the
+          # Homelab overview in monitoring/.
+          sidecar:
+            dashboards:
+              folderAnnotation: grafana_folder
+              provider:
+                foldersFromFilesStructure: true
+          # Community dashboards from grafana.com, downloaded when Grafana starts.
+          # DS_PROMETHEUS placeholders are pointed at the bundled Prometheus.
+          dashboardProviders:
+            dashboardproviders.yaml:
+              apiVersion: 1
+              providers:
+                - name: community
+                  orgId: 1
+                  folder: Community
+                  type: file
+                  disableDeletion: true
+                  editable: false
+                  options:
+                    path: /var/lib/grafana/dashboards/community
+          dashboards:
+            community:
+              argocd:
+                gnetId: 19993
+                revision: 9
+              longhorn:
+                gnetId: 16888
+                revision: 14
+                datasource:
+                  - name: DS_PROMETHEUS
+                    value: prometheus
+              traefik:
+                gnetId: 17347
+                revision: 9
+                datasource:
+                  - name: DS_PROMETHEUS
+                    value: prometheus
+              cert-manager:
+                gnetId: 20842
+                revision: 3
+              blackbox:
+                gnetId: 13659
+                revision: 1
+                datasource:
+                  - name: DS_PROMETHEUS
+                    value: prometheus
+              cloudflared:
+                gnetId: 17457
+                revision: 6
+                datasource:
+                  - name: DS_PROMETHEUS
+                    value: prometheus
+              metallb:
+                gnetId: 14127
+                revision: 1
+                datasource:
+                  - name: DS_PROMETHEUS
+                    value: prometheus
           # Login comes from the grafana-admin SealedSecret in
           # apps/grafana-admin-password.yaml instead of the chart's default.
           admin:
@@ -36,8 +115,12 @@ spec:
             passwordKey: admin-password
         prometheus:
           prometheusSpec:
+            # Pick up monitors, rules and probes from any app, not only ones
+            # labeled for this Helm release (see monitoring/).
             serviceMonitorSelectorNilUsesHelmValues: false
             podMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            probeSelectorNilUsesHelmValues: false
             storageSpec:
               volumeClaimTemplate:
                 spec:

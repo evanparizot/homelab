@@ -1,0 +1,65 @@
+# Uptime probes, run by the blackbox exporter (apps/blackbox-exporter.yaml) every
+# minute. Results are probe_success / probe_duration_seconds / probe_ssl_earliest_cert_expiry,
+# labeled with `exposure` so alerts can treat public and private endpoints differently.
+
+# Public: goes out to Cloudflare and back in through the tunnel, so it checks the
+# whole path a visitor takes.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: public-sites
+spec:
+  jobName: blackbox-public
+  interval: 60s
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      labels:
+        exposure: public
+      static:
+        - https://evan.parizot.dev
+        - https://evanparizot.com     # 301 to evan.parizot.dev via a Cloudflare redirect rule
+---
+# Private dashboards behind Traefik (*.lab.parizot.dev → 192.168.1.128).
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: lab-dashboards
+spec:
+  jobName: blackbox-lab
+  interval: 60s
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      labels:
+        exposure: private
+      static:
+        - https://admin.lab.parizot.dev
+        - https://argocd.lab.parizot.dev
+        - https://longhorn.lab.parizot.dev
+        - https://grafana.lab.parizot.dev/api/health
+        - https://prometheus.lab.parizot.dev/-/healthy
+        - https://alertmanager.lab.parizot.dev/-/healthy
+        - https://home-assistant.lab.parizot.dev
+        - https://pihole.lab.parizot.dev
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: pihole-dns
+spec:
+  jobName: blackbox-dns
+  interval: 60s
+  module: dns_pihole
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      labels:
+        exposure: private
+      static:
+        - 192.168.1.151:53

@@ -1,0 +1,137 @@
+# Alerts specific to this homelab, on top of kube-prometheus-stack's defaults.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab
+spec:
+  groups:
+    - name: homelab.nodes
+      rules:
+        # RK3588 starts throttling in the mid-80s °C.
+        - alert: NodeHot
+          expr: max by (nodename) (node_thermal_zone_temp * on (instance) group_left (nodename) node_uname_info) > 75
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.nodename }} SoC is at {{ $value | printf \"%.0f\" }}°C"
+            description: Sustained high temperature. Check the Turing Pi's fan and airflow.
+        - alert: NodeOverheating
+          expr: max by (nodename) (node_thermal_zone_temp * on (instance) group_left (nodename) node_uname_info) > 85
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.nodename }} SoC is at {{ $value | printf \"%.0f\" }}°C and likely throttling"
+        # Root disks are small (node4 is 28 GiB); Longhorn data lives on /mnt/ssd.
+        - alert: NodeRootDiskAlmostFull
+          expr: |
+            100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})
+              * on (instance) group_left (nodename) node_uname_info > 85
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.nodename }} root disk is {{ $value | printf \"%.0f\" }}% full"
+            description: "Usual culprits: container images (sudo k3s crictl rmi --prune) and journald logs."
+
+    - name: homelab.storage
+      rules:
+        # longhorn_volume_robustness: 0 unknown, 1 healthy, 2 degraded, 3 faulted.
+        - alert: LonghornVolumeDegraded
+          expr: longhorn_volume_robustness == 2
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Longhorn volume {{ $labels.volume }} ({{ $labels.pvc_namespace }}/{{ $labels.pvc }}) is degraded"
+            description: Running with fewer healthy replicas than configured. Usually a node is down or rebuilding.
+        - alert: LonghornVolumeFaulted
+          expr: longhorn_volume_robustness == 3
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Longhorn volume {{ $labels.volume }} ({{ $labels.pvc_namespace }}/{{ $labels.pvc }}) is faulted"
+        - alert: LonghornDiskAlmostFull
+          expr: sum by (node) (longhorn_node_storage_usage_bytes) / sum by (node) (longhorn_node_storage_capacity_bytes) > 0.8
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Longhorn storage on {{ $labels.node }} is {{ $value | humanizePercentage }} full"
+
+    - name: homelab.certs
+      rules:
+        # cert-manager renews at 30 days left, so under 14 means renewal is failing.
+        - alert: CertificateExpiringSoon
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time()) / 86400 < 14
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in {{ $value | printf \"%.0f\" }} days"
+            description: "Renewal is failing. Check: kubectl -n {{ $labels.namespace }} describe certificate {{ $labels.name }}"
+        - alert: CertificateNotReady
+          expr: certmanager_certificate_ready_status{condition="False"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is not ready"
+
+    - name: homelab.endpoints
+      rules:
+        - alert: PublicSiteDown
+          expr: probe_success{job="blackbox-public"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.instance }} is unreachable from the internet side"
+            description: Probed via Cloudflare, so this covers DNS, the tunnel, cloudflared and the site itself.
+        - alert: LabDashboardDown
+          expr: probe_success{job="blackbox-lab"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }} is not responding"
+        - alert: PiholeDnsDown
+          expr: probe_success{job="blackbox-dns"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Pi-hole (192.168.1.151) is not answering DNS queries
+        - alert: EndpointTlsExpiringSoon
+          expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 14
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "TLS certificate for {{ $labels.instance }} expires in {{ $value | printf \"%.0f\" }} days"
+
+    - name: homelab.apps
+      rules:
+        - alert: ArgoAppUnhealthy
+          expr: argocd_app_info{health_status!~"Healthy|Progressing"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ArgoCD app {{ $labels.name }} is {{ $labels.health_status }}"
+        - alert: ArgoAppOutOfSync
+          expr: argocd_app_info{sync_status="OutOfSync"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ArgoCD app {{ $labels.name }} has been OutOfSync for 30 minutes"
+        - alert: CloudflaredTunnelDown
+          expr: sum(cloudflared_tunnel_ha_connections) < 1 or absent(cloudflared_tunnel_ha_connections)
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: cloudflared has no connections to Cloudflare; public sites are down

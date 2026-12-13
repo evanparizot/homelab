@@ -19,6 +19,11 @@ spec:
         # LAN/Tailscale resolvers the nodes use.
         dns01RecursiveNameservers: "1.1.1.1:53,1.0.0.1:53"
         dns01RecursiveNameserversOnly: true
+        # Certificate expiry and renewal metrics for Prometheus.
+        prometheus:
+          enabled: true
+          servicemonitor:
+            enabled: true
   destination:
     server: https://kubernetes.default.svc
     namespace: cert-manager
