@@ -38,7 +38,9 @@ make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
 | `metallb` | Helm | Load balancer; IP pool `192.168.1.128-255` |
 | `longhorn-system` | Helm | Block storage (storageClass: `longhorn`); UI on `.140` via chart values |
 | `sealed-secrets` | Helm | Manages encrypted secrets via `kubeseal` |
-| `kube-prometheus-stack` | Helm | Prometheus + Grafana + Alertmanager in `monitoring` ns; Grafana login from a SealedSecret |
+| `kube-prometheus-stack` | Helm | Prometheus + Grafana + Alertmanager in `monitoring` ns; Grafana login from a SealedSecret (see Monitoring) |
+| `blackbox-exporter` | Helm | Uptime/TLS probes; targets in `monitoring/probes.yaml` |
+| `monitoring-config` | Points to `monitoring/` | Scrape targets, probes, alert rules, Alertmanager routing, Homelab dashboard |
 | `pihole` | Helm | DNS/ad-blocking; admin password from a SealedSecret |
 | `cloudflared` | Raw manifest | Cloudflare tunnel |
 | `home-assistant` | Points to `home-assistant/` path | Raw K8s manifests |
@@ -52,6 +54,17 @@ make update-nodes-reboot   # same, plus drain/reboot/uncordon nodes that need it
 - `192.168.1.128` — Traefik (k3s built-in), serves `*.lab.parizot.dev`
 
 **Private dashboards (HTTPS, wildcard Let's Encrypt cert via cert-manager):** `admin.lab.parizot.dev` (links page for all of these, from `admin-page/`), `argocd.lab.parizot.dev`, `longhorn.lab.parizot.dev`, `pihole.lab.parizot.dev` (redirects to `/admin/`), `home-assistant.lab.parizot.dev`, `grafana.lab.parizot.dev`, `prometheus.lab.parizot.dev`, `alertmanager.lab.parizot.dev`. Routes are Traefik IngressRoutes in `lab-routes/`; `*.lab.parizot.dev` is a DNS-only Cloudflare record pointing at Traefik, so it only works on the LAN or over Tailscale.
+
+**LAN DNS quirk:** the AT&T gateway (`192.168.1.254`) drops DNS answers that point at private IPs (rebinding protection), so `*.lab.parizot.dev` doesn't resolve for anything using the router as its resolver, including the nodes. Inside the cluster, `lab-routes/coredns-lab.yaml` (k3s's `coredns-custom` ConfigMap) forwards `lab.parizot.dev` to Cloudflare instead.
+
+## Monitoring
+
+- **Grafana folders:** *Homelab* (the overview dashboard, generated JSON in `monitoring/dashboards/`), *Community* (grafana.com dashboards listed by ID in `apps/kube-prometheus-stack.yaml`, plus sealed-secrets' own), *General* (the chart's built-ins). Sidecar dashboards are ConfigMaps labeled `grafana_dashboard=1`; the `grafana_folder` annotation picks the folder.
+- **What's scraped:** the chart's defaults, plus Longhorn, cert-manager, MetalLB and sealed-secrets (via their chart values), and ArgoCD, Traefik, cloudflared and Home Assistant (`monitoring/scrape-targets.yaml`). Prometheus selects monitors, rules and probes from every namespace (the `*SelectorNilUsesHelmValues: false` values).
+- **k3s quirk:** scheduler, controller-manager, kube-proxy and etcd scraping and their rules are disabled; k3s runs them inside one process (and uses SQLite), so they'd show as permanently down.
+- **Alerts:** homelab rules in `monitoring/rules.yaml` (SoC temp, root disk, Longhorn, certs, endpoints, ArgoCD, tunnel). Alertmanager's entire config is the `AlertmanagerConfig` in `monitoring/alertmanager-config.yaml`, selected as its global config; it sends to Discord with the webhook from `monitoring/sealed-alertmanager-discord.yaml`. Don't put routing in the chart's `alertmanager.config`: the operator's validator rejects `webhook_url_file` for Discord.
+- **Home Assistant metrics:** the `prometheus:` block lives in HA's `configuration.yaml` on its volume (not in Git); Prometheus authenticates with a long-lived HA token (`monitoring/sealed-home-assistant-token.yaml`).
+- **Test the alert path:** POST a short-lived alert to Alertmanager (`/api/v2/alerts` inside the alertmanager pod) with `endsAt` a couple of minutes out.
 
 ## Remote Access
 
