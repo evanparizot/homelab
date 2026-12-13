@@ -21,7 +21,7 @@ spec:
           - argocd-repo-server
           - argocd-applicationset-controller
           - argocd-notifications-controller-metrics
-          - argocd-dex-server
+          # Not argocd-dex-server: Dex (SSO) isn't configured, so it serves nothing.
   endpoints:
     - port: metrics
 ---

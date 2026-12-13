@@ -1,0 +1,17 @@
+# Make *.lab.parizot.dev resolvable inside the cluster.
+# The AT&T gateway (192.168.1.254), which the nodes and so CoreDNS use upstream,
+# drops DNS answers that point at private IPs (DNS-rebinding protection): it
+# returns NOERROR with no records for these names. Ask Cloudflare directly instead.
+# k3s's CoreDNS imports *.server keys from this ConfigMap (kube-system/coredns-custom).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+data:
+  lab-parizot-dev.server: |
+    lab.parizot.dev:53 {
+      errors
+      cache 300
+      forward . 1.1.1.1 1.0.0.1
+    }
