@@ -5,6 +5,10 @@ metadata:
   namespace: home-assistant
 spec:
   replicas: 1
+  # One ReadWriteOnce volume holding HA's SQLite database: stop the old pod
+  # before starting the new one, never run two at once.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: home-assistant
@@ -44,11 +48,14 @@ kind: Service
 metadata:
   name: home-assistant
   namespace: home-assistant
+  labels:
+    app: home-assistant
 spec:
   type: LoadBalancer
   loadBalancerIP: 192.168.1.152
   ports:
-    - port: 8123
+    - name: http
+      port: 8123
       targetPort: 8123
       protocol: TCP
   selector:
