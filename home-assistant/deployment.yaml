@@ -17,6 +17,14 @@ spec:
       labels:
         app: home-assistant
     spec:
+      # On the LAN directly so HA sees mDNS/SSDP/broadcast for device
+      # discovery (LIFX, Google Cast). Nothing on the nodes uses 8123, 5353
+      # or 1900. Behind Traefik, requests now come from node IPs, so HA's
+      # trusted proxies include 192.168.1.110-113 (set in its .storage/http).
+      hostNetwork: true
+      # Keep cluster DNS (and the lab.parizot.dev CoreDNS forward) instead
+      # of the node's resolver, the AT&T gateway.
+      dnsPolicy: ClusterFirstWithHostNet
       containers:
         - name: home-assistant
           image: ghcr.io/home-assistant/home-assistant:stable

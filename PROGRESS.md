@@ -27,6 +27,8 @@ Update it in the same commit as the work it describes.
 
 ## Next up
 
+- **Home Assistant devices** (after the hostNetwork change): in Settings → System → Network, limit HA to `eth0` and set the local URL to `http://192.168.1.152:8123` (Google Home fetches TTS audio from it). Add DHCP reservations on the AT&T router for the LIFX bulbs and the Google Home, then add them from the discovered list (LIFX, Google Cast).
+
 - **Home Assistant backups:** none configured (its backup sensors are all unavailable). Set up under Settings → System → Backups; Longhorn replicas don't protect against a corrupted DB or a bad config.
 - **Home Assistant panels:** HA only has built-in entities now; once devices are added (`hass_temperature_celsius` etc.), add a Home row to the Homelab overview.
 
@@ -39,6 +41,8 @@ Update it in the same commit as the work it describes.
 ## Log
 
 Newest first. One entry per commit or working session.
+
+- **2026-12-13** — ArgoCD local account `evan` (`apiKey, login`, `g, evan, role:admin` in `argocd-rbac-cm`); set on the cluster, not in Git. A stray `accounts.alice` was added and removed. `argocd` CLI v2.14.6 installed in WSL. Home Assistant on `hostNetwork` for device discovery; its trusted proxies gained `192.168.1.110/31` and `192.168.1.112/31` (node IPs, since Traefik's requests now arrive SNATed from them; backup `.storage/http.bak-2026-12-13` on its volume).
 
 - **2026-12-12** — Monitoring expansion (`40ba7ae`…`5b75e4f`): disabled k3s-incompatible scrape jobs (3 critical alerts had fired permanently since install); app metrics for ArgoCD, Longhorn, Traefik, cert-manager, cloudflared, MetalLB, sealed-secrets, Home Assistant; blackbox probes for public sites, lab dashboards and Pi-hole DNS; 15 homelab alert rules; Homelab overview + 8 community dashboards; Alertmanager → Discord (test alert delivered). Found and fixed: AT&T gateway strips private-IP DNS answers (CoreDNS now forwards lab.parizot.dev to Cloudflare); HA Deployment switched to Recreate (RWO volume + RollingUpdate risked two instances on one SQLite DB). HA `configuration.yaml` gained a `prometheus:` block (backup at `configuration.yaml.bak-2026-12-12` on its volume).
 - **2026-12-12** — evanparizot.com moved to Cloudflare and redirects to evan.parizot.dev; AWS teardown checklist and parizot.info findings recorded under In progress.
