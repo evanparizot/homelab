@@ -1,0 +1,15 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: alertmanager-discord
+  namespace: monitoring
+spec:
+  encryptedData:
+    webhook-url: AgCN2eQWvPcE7A04xBzP5+WZwWA61Br3t/7xK+2/z4Rdx234z5EepNj3sGdsgLSYcXsVGM7p2QpF38bDCA412VHiG+PQSjOh7WRcs9gaWH/tgSfe1x+7XXc6zjCo+xut3/K3l9knNKFngP6qgOVebQmWC50sCDyAUhpcfRp8AbEHB5ciwvAutAMi6/iRzqRf+0z4U/abrZXVctZw19lexkGI84Fhx7Tek8AihMHiIJbYt8PHyi6aQoB0YbiJngoco3MApT9XKwKfuwrRO3Pr+zPwjdoLmpcq5GJJn0twFxbnbhSALfihtCuvb4b5CgU2IhDFSJwyFCuAzMJ5WKTnq6OgeVRF5DNSZ4bwkwdfWQI6bWN2gntHciSDcpl6ZdvGqpOO05t30zGvDRrNBPyKjKrDHjjz1YhJTPIbHeclRyfHd4ge4NE9GYl7jYwOZ/kL4Ww0khGYQRi0xlTv9wmrPaINR701XUwx+ini0TLkKNBriJTWDUX6plC0HJ/ZYMNN9GAmm7O1JbApnQtRlRRRXmWq6ujS76S2LJFdDCOtzBoOx1Z0Bd8G8BfUznf9S5hVHgLIVxmeH2/g+UrJvEmzL4M3v1+zu3HMb4QIBplYhTNJhQ1+IePPQ48by6Ur/uNWyXGAv01DUMcGJ7IoIcHIDKc70MovYdmEhIqunpnFX2UVdbYT/in8RGijnSRJiq2aROYnPKu65x76IfepECeiqu/M+OylhwRpeZnpATulriM0AP83e+XRuVWLOB5hTRkHCWOhXxUkfpspgqzcJU4PlvzOxbvrFVoutdQCc+cTEW4OKm2VoMv3EmvKAjcZ8oBmWWDjUG8uZX1qyoCuDOzvr1aRexNOUeghJrVX
+  template:
+    metadata:
+      creationTimestamp: null
+      name: alertmanager-discord
+      namespace: monitoring

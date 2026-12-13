@@ -54,3 +54,25 @@ spec:
       app: cloudflared
   podMetricsEndpoints:
     - port: metrics
+---
+# Home Assistant's prometheus: integration (enabled in configuration.yaml on its
+# volume). Needs a long-lived HA token: monitoring/sealed-home-assistant-token.yaml.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: home-assistant
+spec:
+  namespaceSelector:
+    matchNames:
+      - home-assistant
+  selector:
+    matchLabels:
+      app: home-assistant
+  endpoints:
+    - port: http
+      path: /api/prometheus
+      interval: 60s
+      authorization:
+        credentials:
+          name: home-assistant-prometheus
+          key: token

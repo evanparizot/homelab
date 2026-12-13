@@ -5,6 +5,8 @@ resources:
   - scrape-targets.yaml
   - probes.yaml
   - rules.yaml
+  - sealed-alertmanager-discord.yaml
+  - sealed-home-assistant-token.yaml
 # Grafana's sidecar loads any ConfigMap labeled grafana_dashboard=1 and files it
 # under the folder named in grafana_folder.
 generatorOptions:

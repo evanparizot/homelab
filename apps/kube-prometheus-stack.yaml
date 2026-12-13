@@ -43,6 +43,35 @@ spec:
             kubeControllerManager: false
             kubeProxy: false
             windows: false
+        alertmanager:
+          alertmanagerSpec:
+            # SealedSecret in monitoring/sealed-alertmanager-discord.yaml, mounted at
+            # /etc/alertmanager/secrets/alertmanager-discord/.
+            secrets:
+              - alertmanager-discord
+          # Replaces the chart's route and receivers; its inhibit rules still apply
+          # (critical silences matching warnings, etc.).
+          config:
+            route:
+              receiver: discord
+              group_by: [alertname, namespace]
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 12h
+              routes:
+                # Watchdog always fires (it proves the pipeline works); info is noise.
+                - receiver: "null"
+                  matchers:
+                    - alertname =~ "Watchdog|InfoInhibitor"
+                - receiver: "null"
+                  matchers:
+                    - severity = "info"
+            receivers:
+              - name: "null"
+              - name: discord
+                discord_configs:
+                  - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord/webhook-url
+                    send_resolved: true
         grafana:
           # Reached via https://grafana.lab.parizot.dev (lab-routes/monitoring.yaml).
           service:
